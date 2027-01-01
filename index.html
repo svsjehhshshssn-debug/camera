@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>出片相机</title>
+<meta name="claude:search" content="自动拍照的手机相机网页。打开后举起手机对准人，它识别人体姿势，用大字、箭头和中文语音提示走位和摆姿势，构图到位自动连拍，挑最清楚、没闭眼的一张，再自动裁切、美颜、虚化背景、调成电影感色调。也能选相册里的旧照片一键修图。深紫底色，落日海边插画首页。又叫自动构图相机、人像相机、美颜相机、AI 拍照助手。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#170b18"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="出片相机"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+@font-face{font-family:"ZCOOL XiaoWei";src:url(title.woff2) format("woff2");font-display:swap}
+:root{--ink:#fff3ea;--dim:#d9bfc2;--bg:#170b18;--panel:#2a1529;--line:#4d2f4a;--hot:#ff8363;--on:#2b0c18}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 system-ui,-apple-system,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,.b{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible,label.b:focus-within,input:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.v{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.pic{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{display:flex;flex-direction:column;background:#33152f;padding-top:0}
+#home>svg{flex:1;width:100%;min-height:0;display:block}
+#home .in{flex:none;padding:6px 24px 18px;width:100%;max-width:460px;margin:0 auto}
+#home h1{font:400 46px/1.05 "ZCOOL XiaoWei","Songti SC",serif;margin:0 0 10px}
+#home p{margin:0 0 14px;font-size:17px;color:#ffe3d6}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:16px;font-size:18px;font-weight:650;position:relative;overflow:hidden}
+.pri{background:var(--hot);color:var(--on)}.sec{background:#56294f;color:var(--ink);margin-top:10px}
+.big i{position:absolute;inset:0 auto 0 0;width:0;background:#ffb093}.big span,.big svg{position:relative}
+#home small{display:block;margin-top:12px;font-size:14px;color:var(--dim)}
+@media(min-width:700px){#home{flex-direction:row;align-items:center}#home>svg{height:100%}#home .in{width:400px;margin:0}}
+#home #once{font-size:14px;margin:-2px 0 0;color:#ffe3d6}#home #lead{margin:12px 0 9px;font-size:16px}
+#places{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 0 12px}#places button{padding:0;min-height:0;border-radius:13px;overflow:hidden;position:relative;line-height:0;background:#56294f}#places svg{width:100%;aspect-ratio:1.55;display:block}#places span{position:absolute;left:0;right:0;bottom:0;padding:16px 0 7px;font-size:16px;font-weight:650;line-height:1.1;color:#fff;background:linear-gradient(transparent,#170b18cc)}
+#two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#two .big{margin:0;font-size:16px;min-height:52px}#home .pri{margin-bottom:10px}#home .link{display:block;margin:10px auto 0;color:var(--dim);font-size:15px;text-decoration:underline;text-underline-offset:4px}#home .link+small{margin-top:2px;text-align:center}
+#warn{margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#fff3ea;color:#3a0f1f;font-size:15px}
+</style>
+<section id="home" class="v">
+  <svg viewBox="0 206 400 404" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b2a5f"/><stop offset=".45" stop-color="#d8567a"/><stop offset=".8" stop-color="#ff9a6b"/><stop offset="1" stop-color="#ffd08f"/></linearGradient>
+      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8707a"/><stop offset=".3" stop-color="#8a3766"/><stop offset="1" stop-color="#170b18"/></linearGradient>
+      <linearGradient id="dr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe2c4"/><stop offset=".22" stop-color="#f0708a"/><stop offset="1" stop-color="#8c2452"/></linearGradient>
+      <radialGradient id="halo"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".9"/><stop offset="1" stop-color="#ffb37a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="400" height="432" fill="url(#sky)"/>
+    <path d="M0 150c60-16 120 6 190-8s120-20 210-6v22c-80-10-140 4-214 12S50 164 0 176zM0 250c90-14 150 10 240-4 60-9 110-4 160 2v14c-60-6-120 4-190 9S70 262 0 268z" fill="#ffb58c" opacity=".45"/>
+    <circle cx="128" cy="372" r="170" fill="url(#halo)"/><circle cx="128" cy="372" r="52" fill="#fff0cf"/>
+    <path d="M0 418c50-16 96-20 150-8 60 14 100 10 150-6 40-12 70-10 100-2v34H0z" fill="#7c2f60" opacity=".55"/>
+    <rect y="428" width="400" height="540" fill="url(#sea)"/>
+    <g fill="#ffd9a6"><rect x="74" y="436" width="110" height="4" rx="2"/><rect x="92" y="450" width="84" height="4" rx="2" opacity=".85"/><rect x="66" y="466" width="112" height="5" rx="2" opacity=".65"/><rect x="100" y="486" width="64" height="5" rx="2" opacity=".5"/><rect x="82" y="508" width="92" height="6" rx="3" opacity=".3"/></g>
+    <path d="M0 566c90-26 170-30 250-22 70 7 110 4 150-4v420H0z" fill="#33152f"/><path d="M0 566c90-26 170-30 250-22 70 7 110 4 150-4v9c-46 9-90 11-152 5C170 546 90 552 0 577z" fill="#c55a70"/>
+    <ellipse cx="292" cy="576" rx="76" ry="8" fill="#1c0a1c"/>
+    <!-- 人：背光站在海边，裙摆被风吹起 -->
+    <path d="M240 548c2 12 2 20 1 27h9c2-9 4-18 5-27zM262 548c1 11 3 19 6 27h9c-2-10-3-18-3-28z" fill="#6b1f44"/>
+    <path d="M241 352c-3 22-3 36-1 50-10 48-16 100-17 152 30 8 62 6 88 0 24-6 52-4 74-16-30-16-58-62-82-104-9-15-15-24-17-33 2-16 2-32-1-50-14 8-30 8-44 1z" fill="url(#dr)"/>
+    <path d="M262 404c14 50 34 98 70 140M252 408c0 50 0 96 6 148" stroke="#7d1f4a" stroke-width="2.5" fill="none" opacity=".5"/>
+    <path d="M243 350c-12 14-22 38-27 62-1 6 6 8 9 2 8-20 16-34 24-44z" fill="#c9667a"/><path d="M243 350c-12 14-22 38-27 62-1 3 1 5 3 5 6-25 14-46 25-62z" fill="#ffe2c4"/>
+    <path d="M283 351c14-8 26-26 30-52 1-6 8-5 8 1-1 32-14 58-34 72z" fill="#8f3357"/>
+    <path d="M255 326h16v22c6 5 10 5 16 6-10 9-36 9-46-1 6-1 12-2 14-6z" fill="#b25068"/>
+    <ellipse cx="260" cy="310" rx="18" ry="22" fill="#c9667a"/><path d="M243 318c-3-9-2-20 3-27l6 4c-5 8-6 18-4 30z" fill="#ffe2c4"/>
+    <path d="M247 296c6-16 34-18 40 4 5 16 22 22 42 20-10 10-24 12-34 8 8 10 22 14 34 12-22 14-50 2-58-20-3-10-10-20-24-24z" fill="#4a1738"/>
+    <path d="M222 296c20-14 62-18 88-6 6 3 4 8-3 7-28-4-54-2-78 6-7 2-12-4-7-7z" fill="#ffe7c9"/><path d="M243 290c2-22 38-26 44-3-15-3-30-2-44 3z" fill="#ffd6a8"/><path d="M243 290c14-5 29-6 44-3l1 6c-15-3-30-2-45 3z" fill="#d8567a"/>
+    <!-- 取景框 -->
+    <g stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M56 282v-30h30M344 282v-30h-30M56 566v30h30M344 566v30h-30"/></g>
+    <g stroke="#fff" stroke-width="1" opacity=".38"><path d="M152 252v344M248 252v344M56 367h288M56 481h288"/></g>
+  </svg>
+  <div class="in">
+    <h1>出片相机</h1>
+    <div id="warn" role="alert" hidden></div>
+    <button id="go" class="big pri"><i></i><svg class="i" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="3"/></svg><span>打开相机</span></button>
+    <p id="once" hidden>第一次要登录 Claude，再点“允许”用摄像头。以后直接打开。</p>
+    <p id="lead">不会摆姿势？选个地方，照着拍</p>
+    <div id="places" role="group" aria-label="拍照地点"></div>
+    <div id="two">
+      <label class="b big sec" id="vidL" for="vid2"><i></i><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 11 6-3.5v9L15 13z"/></svg><span>录像抓拍</span></label>
+      <label class="b big sec" id="pickL" for="pick"><i></i><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><span>选照片修图</span></label>
+    </div>
+    <small id="note">照片只在这台手机上处理，不会上传。</small>
+    <small id="add" hidden>想像 App 一样用：点 Safari 的分享按钮，选“添加到主屏幕”。</small>
+  </div>
+</section>
+
+<style>
+#cam{display:flex;flex-direction:column;background:#0d060e}
+#cam header{display:flex;align-items:center;gap:6px;padding:6px 10px;min-height:76px}
+.ic{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;flex:none}
+#cue{flex:1;text-align:center;font-size:23px;font-weight:700;line-height:1.2;text-wrap:balance}
+#cue.ok{color:var(--hot)}
+#stage{flex:1;position:relative;overflow:hidden}
+#stage video,#stage canvas{position:absolute;left:0;top:0}
+#stage.mir video,#stage.mir #pre,#stage.mir #ov{transform:scaleX(-1)}
+#say{position:absolute;left:12px;right:12px;bottom:12px;margin:0 auto;max-width:420px;padding:11px 16px;border-radius:14px;background:#2a1529e8;font-size:18px;font-weight:600;text-align:center}
+#say b{color:#ffb79f;font-weight:600}
+#pop{position:absolute;inset:10px;margin:auto;max-width:calc(100% - 20px);max-height:calc(100% - 20px);border-radius:10px;box-shadow:0 0 0 5px #fff3ea,0 18px 50px #000a;animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:scale(.82);opacity:0}}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.on{animation:fl .3s}@keyframes fl{0%{opacity:.85}}
+.chips{display:flex;gap:6px;justify-content:center;padding:10px 10px 0}
+.chips button{padding:0 16px;border-radius:22px;color:var(--dim)}.chips button[aria-pressed=true]{background:var(--panel);color:#fff;font-weight:650}
+#bar{display:grid;grid-template-columns:52px 1fr 82px 1fr 46px;align-items:center;justify-items:center;gap:6px;padding:8px 16px 16px;max-width:520px;width:100%;margin:0 auto}
+#aiB{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;color:#ffdccf;padding:0;white-space:nowrap}#aiB svg{width:30px;height:30px}
+#films{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 12px 0}#films::-webkit-scrollbar{display:none}#films button{flex:none;padding:0 13px;border-radius:22px;font-size:15px;color:var(--dim);white-space:nowrap}#films button[aria-pressed=true]{background:#ffdccf;color:#4a1420;font-weight:650}
+#zooms{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:8px;justify-content:center;z-index:1;pointer-events:none}#zooms button{pointer-events:auto;min-width:46px;border-radius:23px;background:#170b18aa;font-size:14px;font-weight:600;color:#fff}#zooms button[aria-pressed=true]{background:#ffdccf;color:#4a1420}#say:not([hidden])~#zooms{display:none}#zooms[hidden]{display:none}
+#thumb{width:52px;height:52px;border-radius:13px;background:#2a1529 center/cover;position:relative;justify-self:start}
+#thumb span{position:absolute;right:-7px;top:-7px;min-width:24px;height:24px;border-radius:12px;background:var(--hot);color:var(--on);font-size:13px;font-weight:700;line-height:24px;padding:0 6px}
+#shut{width:82px;height:82px;border-radius:50%;padding:0;position:relative}
+#shut svg{width:82px;height:82px;display:block;transform:rotate(-90deg)}
+#auto{padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:var(--dim)}
+#auto i{width:46px;height:27px;border-radius:14px;background:#4d2f4a;position:relative;transition:.2s}#auto i::after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.2s}
+#auto[aria-checked=true] i{background:var(--hot)}#auto[aria-checked=true] i::after{left:22px}
+@media(max-height:560px){#cam{flex-flow:row wrap}#cam header{width:100%;min-height:54px}#stage{height:calc(100% - 54px)}.chips{flex-direction:column}#bar{grid-template-columns:auto;gap:12px}#thumb,#auto{justify-self:center}}
+</style>
+<input class="pic" id="pick" type="file" accept="image/*" multiple aria-label="选照片"><input class="pic" id="sys" type="file" accept="image/*" capture="environment" aria-label="拍照"><input class="pic" id="vid2" type="file" accept="video/*" capture="environment" aria-label="录像">
+
+<style>
+#plan{display:flex;flex-direction:column;background:#33152f;overflow-y:auto}
+#plan header{display:flex;align-items:center;padding:6px 10px;gap:4px}#plan header b{font-size:18px;white-space:nowrap}
+#plan .m{flex:1 0 auto;width:100%;max-width:520px;margin:0 auto;padding:0 16px;display:flex;flex-direction:column;gap:10px}
+#top{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;align-items:stretch}
+#smp{padding:0;border-radius:14px;overflow:hidden;position:relative;display:block;line-height:0}#smp svg{width:100%;height:auto;display:block}#smp span{position:absolute;left:8px;bottom:8px;line-height:1.3;font-size:13px;padding:5px 9px;border-radius:12px;background:#170b18cc;color:#fff}
+#inf{display:flex;flex-direction:column}#inf h2{margin:0 0 10px;font:400 30px/1.15 "ZCOOL XiaoWei","Songti SC",serif;text-wrap:balance}
+#inf ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}#inf li{font-size:15px;line-height:1.3;display:flex;gap:8px;align-items:baseline}#inf li b{color:#ffb79f;flex:none;font-weight:600}
+#why{margin:auto 0 0;padding-top:10px;font-size:14px;line-height:1.45;color:#ffe3d6}
+#set{border-radius:14px;overflow:hidden;background:#fff3ea;line-height:0}#set svg{width:100%;height:auto;display:block}
+#say2{display:grid;gap:8px;margin:0}#say2 div{display:grid;grid-template-columns:44px minmax(0,1fr);font-size:17px;line-height:1.4}#say2 dt{color:#ffb79f;font-weight:700}#say2 dd{margin:0}
+#sunT{margin:0;font-size:14px;line-height:1.45;color:#ffe9b8}
+#dots{flex:1;display:flex;gap:6px;justify-content:center}#dots button{min-height:0;width:30px;height:30px;padding:0;border-radius:50%;font-size:14px;color:var(--dim);background:#56294f}#dots button[aria-current=true]{background:var(--ink);color:var(--on);font-weight:700}#dots button.ok{box-shadow:inset 0 0 0 2px #ffb79f}
+#shoot{position:sticky;bottom:0;display:grid;grid-template-columns:1.7fr 1fr;gap:10px;padding:10px 0 14px;background:linear-gradient(transparent,#33152f 22%)}#shoot .big{min-height:56px;margin:0}#shoot .sec{font-size:16px}#shoot.alt{grid-template-columns:1fr 1fr;gap:8px}#shoot.alt .big{min-height:48px}#liveB{grid-column:1/-1;background:var(--hot);display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:16px;padding:0 14px;font-size:18px;font-weight:650;color:var(--on)}
+#ownB{align-self:flex-start;display:flex;align-items:center;font-size:15px;color:#ffe3d6;text-decoration:underline;text-underline-offset:4px;margin:-6px 0}#ownB[hidden]{display:none}
+#guide{position:absolute;left:10px;top:10px;width:92px;padding:0;line-height:0;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #fff;z-index:2}#guide.big{width:210px}#guide svg{width:100%;height:auto;display:block}
+#big{position:fixed;inset:0;z-index:9;background:#170b18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}#big svg{max-height:78%;max-width:100%;border-radius:16px}#big p{margin:0;font-size:22px;font-weight:650;text-align:center;line-height:1.35}
+@media(min-width:700px) and (orientation:landscape){#plan .m{max-width:760px}}
+</style>
+<section id="plan" class="v" hidden>
+  <header><button class="ic" id="planX" aria-label="返回"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="pname"></b><div id="dots" role="group" aria-label="六个镜头"></div><button class="ic" id="planN" aria-label="下一个镜头"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></header>
+  <div class="m">
+    <div id="top"><button id="smp" aria-label="放大给她看"></button><div id="inf"><h2 id="pt"></h2><ul id="pl"></ul><p id="why"></p></div></div>
+    <div id="set"></div>
+    <dl id="say2"><div><dt>让她</dt><dd id="her"></dd></div><div><dt>你</dt><dd id="you"></dd></div></dl>
+    <p id="sunT"></p>
+    <label class="b" id="ownB" for="sys" hidden>用手机自带相机拍</label>
+    <div id="shoot"><button id="liveB" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="3"/></svg><span></span></button><label class="b big pri" id="shotB" for="sys"><i></i><span>拍这一张</span></label><label class="b big sec" id="recB" for="vid2"><i></i><span>录像抓拍</span></label></div>
+  </div>
+  <div id="big" hidden></div>
+</section>
+
+<section id="cam" class="v" hidden>
+  <header>
+    <button class="ic" id="camX" aria-label="关闭相机"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div id="cue" role="status">对准她</div>
+    <button class="ic" id="snd" aria-label="语音提示" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="m17 10 4 4m0-4-4 4"/></svg></button>
+  </header>
+  <div id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="pre"></canvas><canvas id="ov"></canvas><button id="guide" aria-label="照着这样摆，点一下放大" hidden></button><div id="say" hidden></div><div id="zooms" role="group" aria-label="变焦" hidden></div><img id="pop" alt="刚拍好的照片" hidden><div id="flash"></div></div>
+  <div id="films" role="group" aria-label="胶片色调"></div>
+  <div id="bar">
+    <button id="thumb" aria-label="看照片"><span hidden></span></button>
+    <button id="aiB"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><path d="m12 8 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2z" fill="currentColor" stroke="none"/></svg><span>AI 构图</span></button>
+    <button id="shut" aria-label="拍照"><svg viewBox="0 0 82 82"><circle cx="41" cy="41" r="37" fill="none" stroke="#6b4a66" stroke-width="5"/><circle id="ring" cx="41" cy="41" r="37" fill="none" stroke="#ff8363" stroke-width="5" stroke-dasharray="232.5" stroke-dashoffset="232.5" stroke-linecap="round"/><circle cx="41" cy="41" r="29" fill="#fff3ea"/></svg></button>
+    <button id="auto" role="switch" aria-checked="true"><i></i><span>自动拍</span></button>
+    <button class="ic" id="flip" aria-label="切换前后镜头"><svg class="i" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 5v4h-4M20 13a8 8 0 0 1-14 4l-2-2M4 19v-4h4"/></svg></button>
+  </div>
+</section>
+
+<style>
+#view{display:flex;flex-direction:column}
+#view header{display:flex;align-items:center;justify-content:space-between;padding:6px 10px}
+#view header span{color:var(--dim)}#all{margin-left:auto;padding:0 12px;color:#ffb79f;font-weight:600}
+#pw{flex:1;position:relative;margin:0 12px}
+#pw img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-touch-callout:default;user-select:auto}
+#adv{margin:10px 14px 0;padding:10px 14px;border-radius:12px;background:#fff3ea;color:#3a0f1f;font-size:16px;line-height:1.45}#adv b{color:#a8321a}#adv .r{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}#adv .r span{font-size:14px;line-height:1;padding:6px 9px;border-radius:12px;background:#dfeed9;color:#22491f;font-weight:600}#adv .r .no{background:#ffd9cc;color:#8c2413}#adv:not([hidden])~#tabs,#adv:not([hidden])~#sl{display:none}#adv{position:relative;padding-right:46px;cursor:pointer}#adv::after{content:"";position:absolute;right:16px;top:50%;width:18px;height:18px;margin-top:-9px;background:linear-gradient(45deg,transparent 45%,#a8321a 45% 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#a8321a 45% 55%,transparent 55%)}
+#busy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:22px;background:#2a1529ee;font-weight:600;white-space:nowrap}
+#cmp{position:absolute;right:8px;bottom:8px;padding:0 15px;border-radius:22px;background:#2a1529dd;font-size:15px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.row{display:flex;gap:8px;overflow-x:auto;padding:10px 14px 0;scrollbar-width:none}.row::-webkit-scrollbar{display:none}
+.row button{flex:none}
+#styles button{padding:0;width:74px;color:var(--dim);font-size:13px;min-height:0}#styles i{display:block;height:94px;border-radius:10px;background:var(--panel) center/cover}#styles i{position:relative}#styles em{position:absolute;left:5px;top:5px;font-style:normal;font-size:12px;line-height:1;padding:4px 6px;border-radius:8px;background:#ffdccf;color:#6d1a0c;font-weight:650}#styles span{display:block;padding:5px 0 0;white-space:nowrap}#styles button[aria-pressed=true]{color:#fff;font-weight:650}#styles button[aria-pressed=true] i{box-shadow:inset 0 0 0 3px var(--hot)}
+#tabs{justify-content:space-between}#tabs button{padding:0 9px;color:var(--dim);font-size:15px}#tabs button[aria-pressed=true]{color:#ffb79f;font-weight:650}
+#sl{display:flex;align-items:center;gap:14px;padding:0 20px}#sl output{width:34px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;appearance:none;-webkit-appearance:none;height:44px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--hot) var(--p,50%),#4d2f4a 0)}input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:#4d2f4a}input[type=range]::-moz-range-progress{height:5px;border-radius:3px;background:var(--hot)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;margin-top:-10.5px}input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff}
+#strip button{width:48px;height:60px;min-height:0;border-radius:8px;background:#2a1529 center/cover}#strip button[aria-pressed=true]{box-shadow:0 0 0 3px var(--hot);margin:0 3px}
+#acts{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;padding:14px 14px 8px;max-width:560px;width:100%;margin:0 auto}#acts .big{min-height:52px;margin:0}
+#tip{text-align:center;font-size:14px;color:var(--dim);padding:0 14px 12px;min-height:33px}
+</style>
+<section id="view" class="v" hidden>
+  <header>
+    <button class="ic" id="back" aria-label="返回"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="cnt"></span>
+    <button id="all" hidden></button><button class="ic" id="del" aria-label="删除这张"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/></svg></button>
+  </header>
+  <div id="pw"><img id="img" alt="修好的照片"><div id="busy" role="status" hidden>正在出片…</div><button id="cmp">按住看原图</button></div>
+  <div id="adv" role="status" hidden></div>
+  <div class="row" id="styles" role="group" aria-label="风格"></div>
+  <div class="row" id="tabs" role="group" aria-label="调整项目"></div>
+  <div id="sl"><input id="rng" type="range" min="0" max="100" aria-label="力度"><output id="val"></output></div>
+  <div class="row" id="strip" role="group" aria-label="已拍的照片"></div>
+  <div id="acts"><button class="big sec" id="more">继续拍</button><button class="big pri" id="save">保存照片</button></div>
+  <div id="tip" role="status">也可以长按照片，存到手机相册</div>
+</section>
+<script type="module" src="./app.js"></script>
+<script>navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e));</script>
+</body>
+</html>
