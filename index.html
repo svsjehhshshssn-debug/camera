@@ -202,6 +202,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
   <div id="tip" role="status">也可以长按照片，存到手机相册</div>
 </section>
 <script type="module" src="./app.js"></script>
-<script>navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e));</script>
+<script>const old = !!navigator.serviceWorker?.controller; navigator.serviceWorker?.addEventListener('controllerchange', () => { if (old && !document.getElementById('home').hidden) location.reload(); }); navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e));</script>
 </body>
 </html>
