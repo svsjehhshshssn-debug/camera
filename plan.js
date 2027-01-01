@@ -68,6 +68,7 @@ function person(name, { x, y, s, wear = 'dress', long = 0, pants = 0, flip = 0 }
 
 /* ---------- 画地点 ---------- */
 const BG = {
+  any: `<rect width="300" height="400" fill="#f1dccb"/><path d="M0 0h300v250H0z" fill="#f7e8db"/><circle cx="232" cy="84" r="92" fill="#fff6ea"/><path d="M0 292h300v108H0z" fill="#e2c3ad"/>`,
   sea: `<rect width="300" height="400" fill="#ffd3a3"/><rect width="300" height="120" fill="#f7a98a"/><rect y="90" width="300" height="70" fill="#ffc294"/><circle cx="82" cy="186" r="27" fill="#fff3d6"/><rect y="204" width="300" height="74" fill="#6fa3ad"/><path d="M0 222h120M150 234h150M30 250h170" stroke="#a9ccd0" stroke-width="3"/><path d="M0 274c60-14 110 8 170 0s90-8 130-2v128H0z" fill="#f4dcb8"/><path d="M0 274c60-14 110 8 170 0s90-8 130-2v9c-50-6-80 0-130 5S60 268 0 284z" fill="#fff"/>`,
   park: `<rect width="300" height="400" fill="#dfe9c4"/><g fill="#b9cf94"><circle cx="40" cy="70" r="80"/><circle cx="250" cy="50" r="92"/><circle cx="150" cy="30" r="66"/></g><g fill="#93b377"><circle cx="-4" cy="150" r="58"/><circle cx="302" cy="160" r="52"/></g><g fill="#fff8d8" opacity=".8"><circle cx="120" cy="86" r="11"/><circle cx="170" cy="120" r="7"/><circle cx="88" cy="140" r="8"/><circle cx="206" cy="92" r="9"/></g><rect y="262" width="300" height="138" fill="#a9c284"/><path d="M118 262h64l70 138H48z" fill="#efe0bf"/>`,
   street: `<rect width="300" height="400" fill="#f3e6d8"/><path d="M0 40h86v250H0z" fill="#c98f6f"/><path d="M214 10h86v280h-86z" fill="#9f6c5e"/><path d="M86 110h34v160H86zM180 96h34v174h-34z" fill="#dcb597"/><g fill="#ffe9bd"><path d="M12 70h20v34H12zM48 70h20v34H48zM12 134h20v34H12zM48 134h20v34H48zM230 50h20v34h-20zM264 50h20v34h-20zM230 116h20v34h-20zM264 116h20v34h-20z"/></g><path d="M0 284h300v116H0z" fill="#8d8581"/><path d="M0 400l120-130h60l120 130z" fill="#9d9590"/><g fill="#f5efe6"><path d="M20 356h46l-12 18H4zM96 356h42l-4 18H86zM166 356h42l10 18h-48zM236 356h46l16 18h-50z"/></g>`,
@@ -91,6 +92,18 @@ const PROP = {
 // [标题, 姿势, 景别, 机位, 倍数, 几步远, 光, 她, 你, 为什么, 画法]
 const S = (title, pose, shot, cam, lens, steps, light, her, you, why, d = {}) => ({ title, pose, shot, cam, lens, steps, light, her, you, why, d });
 export const PLACES = {
+  any: { name: '随手拍', hidden: 1, wear: 'dress', shots: [
+    S('往前走', 'walk', 'full', 'waist', '1x', 6, 'side', '慢慢往前走，看旁边，不看镜头', '蹲下，手机和她的腰一样高', ''),
+    S('回头', 'backlook', 'full', 'waist', '1x', 5, 'side', '往前走两步，再回头笑', '她回头的那一下再拍', ''),
+    S('侧身站', 'hip', 'full', 'waist', '1x', 4, 'side', '身体侧过去，重心放后腿，前脚尖点地', '蹲下拍，腿更长', ''),
+    S('转一圈', 'twirl', 'full', 'waist', '1x', 6, 'side', '原地转一圈，笑出来', '多拍几张', ''),
+    S('撩头发', 'hair', 'half', 'eye', '1x', 2, 'side', '一只手从耳后慢慢拨头发', '手机和她眼睛一样高', ''),
+    S('看远处', 'farlook', 'half', 'chest', '1x', 2, 'side', '身体侧过去，看远处，下巴抬一点', '她看的那边多留空', ''),
+    S('回头笑', 'backlook', 'half', 'eye', '1x', 2, 'side', '背对我，慢慢回头笑', '等她笑出来再拍', ''),
+    S('搭腰', 'hip', 'half', 'chest', '1x', 2, 'side', '一只手搭腰上，肩膀往后放松', '手臂离开身体，显瘦', ''),
+    S('看亮处', 'windowlook', 'close', 'eye', '1x', 1, 'side', '脸转向亮的一边，看远处', '别挡住光', ''),
+    S('轻碰脸', 'chin', 'close', 'eye', '1x', 1, 'side', '手轻轻碰脸，不要用力托', '手机和她眼睛一样高', ''),
+    S('抬头', 'lookup', 'close', 'chest', '1x', 1, 'side', '抬头迎着光，闭眼，再慢慢睁开', '光在她前面或侧面', '')] },
   sea: { name: '海边', wear: 'dress', out: 1, shots: [
     S('沿着水边走', 'walk', 'full', 'waist', '2x', 8, 'back', '沿着水边慢慢走，不看镜头，一只手轻轻提裙摆', '蹲下，手机和她的腰一样高，脚贴近画面底边', '走起来裙子和头发自己会动，比站着摆自然', { long: 1 }),
     S('回头那一下', 'backlook', 'full', 'waist', '2x', 6, 'back', '背对你往前走，听到你喊，回头笑', '喊她名字，在她回头的瞬间拍', '回头时的表情是真的，摆不出来', { long: 1 }),

@@ -1,5 +1,5 @@
 // 摄影师点评：看光线、机位、姿势、构图，挑最该改的一处说
-import { readBody, pickShot } from './coach.js';
+import { readBody, pickShot, cutSide } from './coach.js';
 
 /** 从照片里读出等效焦距，判断是不是用 1x 贴脸拍的 */
 export async function focal(file) {
@@ -17,6 +17,12 @@ export async function focal(file) {
 }
 
 const STILL = { hip: 1, lean: 1, farlook: 1, windowlook: 1, hair: 1 };
+/** 她头后面乱不乱：看头周围一圈的细碎程度，0.17 以上算乱 */
+export function clutter(c, b) { // c 是小图，b 是按小图坐标算的身体
+  const W = c.width, H = c.height, d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, L = (x, y) => { const i = ((y | 0) * W + (x | 0)) * 4; return (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255; }, R = b.d * 2.6; let e = 0, m = 0;
+  for (let a = -200; a <= 20; a += 4) for (const q of [1.15, 1.45, 1.8]) { const t = a * Math.PI / 180, x = b.eye.x + Math.cos(t) * R * q, y = b.eye.y - b.d * .2 + Math.sin(t) * R * q; if (x < 2 || y < 2 || x > W - 3 || y > H - 3) continue; e += Math.abs(L(x + 2, y) - L(x - 2, y)) + Math.abs(L(x, y + 2) - L(x, y - 2)); m++; }
+  return m > 30 ? e / m : 0;
+}
 export function critique(c, lab, spec = null, mm = null) {
   const k = 640 / Math.max(c.width, c.height), s = document.createElement('canvas'); s.width = Math.round(c.width * k); s.height = Math.round(c.height * k); const x = s.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, s.width, s.height);
   const W = s.width, H = s.height, lm = lab.ai.pose(s)[0], out = [], say = (kind, w, t) => out.push({ kind, w, t });
@@ -39,6 +45,7 @@ export function critique(c, lab, spec = null, mm = null) {
   } else if (scene < .1) say('光线', 86, '太暗了。走到亮一点的灯旁边，让光照在她脸上。');
   // 构图
   const tall = ((b.hasFeet ? b.footY : Math.min(H, b.hipY + b.torso)) - b.headTop) / H;
+  { const c = cutSide(b, spec?.shot || shot, W); if (c) say('构图', 88, `她有一边没拍进来。镜头往${c < 0 ? '左' : '右'}挪一点，整个人都要在画面里。`); }
   if (b.headTop < -b.d * .4 && spec?.shot !== 'close') say('构图', 82, '头顶切掉了。镜头往上抬一点。');
   if (spec?.shot === 'full' && !b.hasFeet && b.hasHips) say('构图', 80, '脚没拍全。往后退两步，让脚贴近画面底边。');
   if ((spec?.shot === 'full' || !spec) && b.hasFeet && tall < .46) say('构图', 72, '人太小了。往前走几步，让她占到画面的三分之二。');

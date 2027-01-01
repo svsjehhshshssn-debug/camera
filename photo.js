@@ -204,18 +204,18 @@ export function sharpness(src, r) { // 拉普拉斯方差，越大越清楚
 const p0 = s => s.cool; // 背景里有多少冷色（天、海）：有就说明是晚霞，不是黄灯，别去掉暖色
 function stats(src, alpha) { // 背景决定冷暖和风格，衣服颜色不参与
   const c = clone(src, 96, 128), d = ctx2(c, 1).getImageData(0, 0, 96, 128).data, ad = alpha && ctx2(clone(alpha, 96, 128), 1).getImageData(0, 0, 96, 128).data, hist = new Uint32Array(256), bg = [0, 0, 0], nt = [0, 0, 0];
-  let green = 0, cool = 0, bx = 0, by = 0, bw = 0, lum = 0, N = 0, nn = 0, white = 0;
+  let green = 0, cool = 0, bx = 0, by = 0, bw = 0, lum = 0, N = 0, nn = 0, white = 0, blown = 0;
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], g = d[i + 1], b = d[i + 2], l = r * .3 + g * .59 + b * .11, w = ad ? 1 - ad[i] / 255 : 1, mx = Math.max(r, g, b), sat = (mx - Math.min(r, g, b)) / (mx + 1); hist[l | 0]++; lum += l;
     bg[0] += r * w; bg[1] += g * w; bg[2] += b * w; N += w;
-    if (sat < .24 && l > 70) white++;
+    if (sat < .24 && l > 70) white++; if (l > 249) blown += w;
     if (sat < .2 && l > 60 && l < 245) { nt[0] += r * w; nt[1] += g * w; nt[2] += b * w; nn += w; }
     if ((g > r * 1.08 && g > b * 1.1) || (b > r * 1.15 && l > 90)) green += w; if (b > r * 1.04 && l > 35) cool += w;
     if (l > 200 && w > .5) { const k = i / 4, q = l - 200; bx += (k % 96) / 96 * q; by += ((k / 96) | 0) / 128 * q; bw += q; }
   }
   const n = 96 * 128, pct = q => { let a = 0; for (let i = 0; i < 256; i++) { a += hist[i]; if (a >= n * q) return i / 255; } return 1; };
   const t = (nt[0] + nt[1] + nt[2]) / 3, trust = clamp(nn / n / .12, 0, 1);
-  return { white: white / n, mean: lum / n / 255, bgMean: (bg[0] * .3 + bg[1] * .59 + bg[2] * .11) / Math.max(1, N) / 255, warm: (bg[0] + 1) / (bg[2] + 1), nature: green / Math.max(1, N), cool: cool / Math.max(1, N), lo: pct(.004), hi: pct(.996), med: pct(.5), wb: nt.map(v => 1 + (clamp(t / (v || 1), .92, 1.08) - 1) * trust * .7), bright: bw > n ? [bx / bw, by / bw] : null };
+  return { white: white / n, blown: blown / Math.max(1, N), mean: lum / n / 255, bgMean: (bg[0] * .3 + bg[1] * .59 + bg[2] * .11) / Math.max(1, N) / 255, warm: (bg[0] + 1) / (bg[2] + 1), nature: green / Math.max(1, N), cool: cool / Math.max(1, N), lo: pct(.004), hi: pct(.996), med: pct(.5), wb: nt.map(v => 1 + (clamp(t / (v || 1), .92, 1.08) - 1) * trust * .7), bright: bw > n ? [bx / bw, by / bw] : null };
 }
 function autoStyle(s) {
   if (s.bgMean < .24) return 'hk';
@@ -281,14 +281,14 @@ export class Lab {
   // 一张照片能裁出哪几种景别：全身、半身、特写。太小会糊的不给
   frames(src, aspect = 3 / 4) {
     const [W, H] = size(src), k = Math.min(1, 960 / Math.max(W, H)), sm = clone(src, W * k, H * k), crew = people(this.ai.pose(sm), W, H, this.ai.faces(sm)), b = crew[0] && !crew[0].faceOnly ? crew[0] : null, out = []; this.hasPeople = crew.length > 0; if (!b || crew.length > 1) return out;
-    for (const s of ['full', 'half', 'close']) {
-      if ((s === 'full' && !b.hasFeet) || (s === 'half' && !b.hasHips)) continue; const f = fitFrame(idealFrame(b, s, aspect), W, H); if (f.h < 620 || (out.length && f.h > out[out.length - 1].h * .86)) continue;
-      const c = mk(150, 190), x = ctx2(c), q = Math.max(150 / f.w, 190 / f.h); x.drawImage(sm, f.x * k, f.y * k, f.w * k, f.h * k, (150 - f.w * q) / 2, (190 - f.h * q) / 2, f.w * q, f.h * q); out.push({ k: s, h: f.h, url: c.toDataURL('image/jpeg', .85) });
+    for (const [s, st] of [['full', 'wide'], ['full', 'center'], ['full', 'third'], ['half', 'center'], ['half', 'third'], ['close', 'center']]) {
+      if ((s === 'full' && !b.hasFeet) || (s === 'half' && !b.hasHips)) continue; const f = fitFrame(idealFrame(b, s, aspect, st), W, H); if (f.h < 620 || out.some(o => Math.abs(o.h - f.h) < H * .05 && Math.abs(o.x - f.x) < W * .06)) continue;
+      const c = mk(150, 190), x = ctx2(c), q = Math.max(150 / f.w, 190 / f.h); x.drawImage(sm, f.x * k, f.y * k, f.w * k, f.h * k, (150 - f.w * q) / 2, (190 - f.h * q) / 2, f.w * q, f.h * q); out.push({ k: s + ':' + st, s, st, h: f.h, x: f.x, url: c.toDataURL('image/jpeg', .85) });
     } return out;
   }
 
   // 第一步：分析 + 裁切 + 塑形，得到 t0；第二步 render() 只负责磨皮和调色，可反复调
-  async prepare(src, { shot = 'auto', aspect = 3 / 4, slim = .5, legs = .5, straighten = true, crop = true, keep = 0, rect = null } = {}) {
+  async prepare(src, { shot = 'auto', aspect = 3 / 4, slim = .5, legs = .5, straighten = true, crop = true, keep = 0, rect = null, style = 'auto' } = {}) {
     initGL();
     let [W, H] = size(src); const lim = Math.min(3600, gl.getParameter(gl.MAX_TEXTURE_SIZE)), k0 = Math.min(1, lim / Math.max(W, H));
     let img = k0 < 1 ? clone(src, W * k0, H * k0) : src;[W, H] = size(img);
@@ -306,7 +306,7 @@ export class Lab {
         const a = mix(body.hipY, body.kneeY, .12), z = body.ankleY, kk = 1 + .12 * legs, add = (z - a) * (kk - 1); leg = [a, z, kk];
         b.footY += add; b.ankleY += add; b.kneeY = a + (b.kneeY - a) * kk; H2 = H + add;
       }
-      frame = fitFrame(idealFrame(b, used, aspect), W, H2);
+      frame = fitFrame(idealFrame(b, used, aspect, style), W, H2);
     } else if (crop && !ok) { const w = Math.min(W, H * aspect), h = w / aspect; if (H > W) frame = { x: (W - w) / 2, y: (H - h) / 2, w, h }; }
     // 自带相机拍的照片尊重原来的取景，最多裁到 keep 这个比例
     if (keep && crop) frame = relax(frame, W, H, keep, body);
@@ -399,7 +399,7 @@ export class Lab {
     const person = p.alpha ? 1 : 0, R = h * .03 * blur * (body && body.hasFeet ? .62 : 1), bo = T(hw, hh); draw('bokeh', { s: half.t, a: gd, dep, px: [1 / w, 1 / h], R: person * R }, bo);
     const q = T(w / 8, h / 8); draw('bright', { s: ts }, q); const bl = gauss(q.t, w / 8, h / 8, h * .035);
     // 自动曝光：以脸为准；没有脸就以整体为准
-    const chr = gauss(half.t, w / 4, h / 4, h * .0045), lo = Math.min(st.lo, .025), hi = Math.max(st.hi, f ? mix(.4, .8, ss(.2, .5, p.skinL)) : mix(.45, .8, ss(.12, .35, st.med))), goal = f ? clamp(.57, p.skinL - .08, p.skinL + mix(.09, .22, 1 - ss(.24, .46, p.skinL))) : clamp(.46, st.med - .05, st.med + .14), cur = clamp(((f ? p.skinL : st.med) - lo) / (hi - lo), .05, .95), want = clamp(Math.log(goal) / Math.log(cur), .58, 1.35), m0_ = clamp((st.med - lo) / (hi - lo), .05, .95), gam = Math.max(want, Math.min(1, Math.log(Math.max(Math.min(.9, m0_ * 1.02), .6)) / Math.log(m0_))), gp = person * (gam - want) > .02 ? clamp(want / gam, .8, 1) : 1,  nr = clamp((.92 - gam) * 1.8 + (hi < .7 ? .25 : 0) + .1, .08, .85), hot = 1 - .8 * ss(.66, .84, p.skinL);
+    const chr = gauss(half.t, w / 4, h / 4, h * .0045), lo = Math.min(st.lo, .025), hi = Math.max(st.hi, f ? mix(.4, .8, ss(.2, .5, p.skinL)) : mix(.45, .8, ss(.12, .35, st.med))), goal = f ? clamp(.57, p.skinL - .08, p.skinL + mix(.1, .25, 1 - ss(.3, .54, p.skinL))) : clamp(.46, st.med - .05, st.med + .14), cur = clamp(((f ? p.skinL : st.med) - lo) / (hi - lo), .05, .95), want = clamp(Math.log(goal) / Math.log(cur), .58, 1.35), m0_ = clamp((st.med - lo) / (hi - lo), .05, .95), gam = Math.max(want, Math.min(1, Math.log(Math.max(Math.min(.9, m0_ * 1.02), .6)) / Math.log(m0_))), gp = person * (gam - want) > .02 ? clamp(want / gam, .8, 1) : 1,  nr = clamp((.92 - gam) * 1.8 + (hi < .7 ? .25 : 0) + .1, .08, .85), hot = 1 - .8 * ss(.66, .84, p.skinL);
     const br = st.bright || [.85, .05];
     draw('grade', { s: ts, sk: sk.t, bo: bo.t, al, mA: mA.t, mB, mC: mC.t, bl: bl.t, fine: fine.t, px: [1 / w, 1 / h], S: [w, h], beauty: f ? beauty : beauty * .0, blurK: blur > .02 ? person : 0, amt, sat: S.sat, con: S.con, fade: S.fade, bloom: S.bloom * mix(.5, 1, hot), grain: S.grain, vig: S.vig * mix(1, .45, ss(.45, .8, st.bgMean)), glow: S.glow, bw: S.bw, lift: S.lift * hot, teal: S.teal, gam, satf: 1 + .55 * (1 - Math.min(1, gam * gp)), chr: chr.t, nr, gp, wbK: mix(.4, .8, p.cast || 0), person, skinL: p.skinL, wb: st.wb, tone: p.tone, sh: S.sh, hi: S.hi, pts: [lo, hi], glowAt: [clamp(br[0] < .5 ? br[0] - .15 : br[0] + .15, -.05, 1.05), 1 - clamp(br[1] - .2, -.05, .4)], ctr: f ? [f.pt[4][0] / w, 1 - f.pt[4][1] / h] : [.5, .5] }, { w, h });
     const out = clone(glc, w, h); freeT(ts, al, gd, dep, m0, mB, m2, ...tmp); return out;

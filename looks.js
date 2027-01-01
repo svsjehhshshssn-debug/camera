@@ -48,7 +48,8 @@ void main(){vec3 c=texture(s,uv).rgb;float a=texture(al,uv).r*person,sk_=texture
 const Z = [0, 0, 0], base = { bgDark: 0, bgSat: 1, bgFill: 0, tint: [1, 1, 1], tintK: 0, lift: 0, key: .1, rim: .05, rimC: [1, .96, .9], sun: 0, sunR: .6, sunC: [1, .72, .42], haze: 0, hazeC: [1, .7, .45], wrap: .1, blur: .42, con: .07, sat: 1, sh: Z, hi: Z, fade: 0, bloom: .08, hal: 0, grain: .004, vig: .07, bw: 0, teal: 0, gam: 1, clar: .12, hdr: .18 };
 // 每一种都是一套完整的布光 + 虚化 + 调色，都是真实照片，不换背景、不加字
 export const LOOKS = {
-clean: { name: '自然专业', bgDark: 0, lift: .03, key: .05, rim: 0, blur: .42, con: .05, clar: .13, hdr: .16, sat: 1.04, sh: [.006, .006, .009], hi: [.006, .003, -.004], fade: .01, bloom: .05, vig: .05, teal: .05, grain: .002 },
+pro: { name: '专业大片', bgDark: .1, bgSat: 1.05, tint: [.95, .99, 1.05], tintK: .1, lift: 0, key: .2, rim: .12, rimC: [1, .93, .84], blur: .6, con: .12, clar: .22, hdr: .34, sat: 1.07, sh: [.001, .005, .016], hi: [.02, .008, -.014], fade: .013, bloom: .1, hal: .03, grain: .004, vig: .13, teal: .2 },
+  clean: { name: '自然专业', bgDark: 0, lift: .03, key: .05, rim: 0, blur: .42, con: .05, clar: .13, hdr: .16, sat: 1.04, sh: [.006, .006, .009], hi: [.006, .003, -.004], fade: .01, bloom: .05, vig: .05, teal: .05, grain: .002 },
   golden: { name: '暖阳逆光', sun: .55, sunR: .8, haze: .2, bgDark: .06, tint: [1.1, .92, .7], tintK: .4, key: .34, rim: .95, rimC: [1, .8, .5], wrap: .2, blur: .9, con: .08, clar: .22, hdr: .4, sat: 1.02, sh: [.01, -.002, .01], hi: [.036, .014, -.034], fade: .012, bloom: .28, vig: .1 },
   cinema: { name: '电影感', bgDark: .34, tint: [.66, .93, 1.02], tintK: .42, bgSat: .85, key: .5, rim: .55, rimC: [1, .82, .62], sun: .1, blur: .9, con: .16, clar: .34, hdr: .35, sat: .94, sh: [-.018, .006, .026], hi: [.04, .014, -.032], fade: .016, bloom: .24, hal: .1, grain: .012, vig: .2, teal: .55 },
   airy: { name: '清透日系', bgDark: -.08, lift: .5, key: .2, rim: .2, blur: .8, con: .02, clar: .16, hdr: .6, sat: .93, tint: [.95, 1, 1.05], tintK: .16, sh: [.004, .012, .022], hi: [.006, .008, .006], fade: .03, bloom: .26, haze: .1, hazeC: [.94, .97, 1], vig: 0, gam: .92 },
@@ -70,13 +71,13 @@ clean: { name: '自然专业', bgDark: 0, lift: .03, key: .05, rim: 0, blur: .42
 };
 // 所有风格统一收着用：一眼看上去是好照片，不是滤镜
 const CALM = { bgDark: .45, tintK: .7, lift: .55, key: .28, rim: .28, blur: .52, con: .6, clar: .5, hdr: .45, sun: .55, haze: .55, bloom: .65, vig: .55, grain: .65, hal: .7, teal: .7 };
-for (const [k, L] of Object.entries(LOOKS)) if (k !== 'clean') for (const q in CALM) if (q in L && !(L.bw && q === 'con')) L[q] *= CALM[q];
+for (const [k, L] of Object.entries(LOOKS)) if (k !== 'clean' && k !== 'pro') for (const q in CALM) if (q in L && !(L.bw && q === 'con')) L[q] *= CALM[q];
 
 /** 按场景推荐三种，第一种就是拍完直接用的 */
-export const rankLooks = p => { // 第一种永远是“自然专业”，先把照片修干净，风格让人自己选
-  const s = p.st; if (s.bgMean < .26) return ['clean', 'cinema', 'neon']; if (s.warm > 1.32 && s.bgMean > .3) return ['clean', 'golden', 'skin'];
-  if (s.nature > .25) return s.bgMean > .55 ? ['clean', 'airy', 'green'] : ['clean', 'green', 'film']; if (s.warm < .86) return ['clean', 'sea', 'airy'];
-  return s.bgMean > .55 ? ['clean', 'milk', 'skin'] : ['clean', 'skin', 'cinema'];
+export const rankLooks = p => { // 第一种直接用：有层次、人突出、皮肤自然
+  const s = p.st; if (s.bgMean < .26) return ['pro', 'cinema', 'neon']; if (s.warm > 1.32 && s.bgMean > .3) return ['pro', 'golden', 'skin'];
+  if (s.nature > .25) return s.bgMean > .55 ? ['pro', 'airy', 'green'] : ['pro', 'green', 'film']; if (s.warm < .86) return ['pro', 'sea', 'clean'];
+  return s.bgMean > .55 ? ['pro', 'milk', 'clean'] : ['pro', 'skin', 'cinema'];
 };
 export const autoLook = p => rankLooks(p)[0];
 
@@ -101,13 +102,14 @@ export function stage(lab, p, set, H) {
     const c2 = mk(1, 1), y2 = ctx2(c2, 1); const cy = clamp(head[1] + head[2] * 1.9, 0, .9); y2.drawImage(p.t0, W0 * clamp(head[0] - .08, 0, .8), H0 * cy, W0 * .16, H0 * .1, 0, 0, 1, 1); cloth = [...y2.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255);
   }
   const side = freeR >= freeL ? 1 : -1, feet = p.body?.hasFeet && p.body.footY < H0 * .995 ? p.body : null;
-  return { w, h, s, al, g, dep, sk, fi, f, a1, a2, half, T, gs, person, head, side, cloth, feet, W0, H0, tmp, blurs: {}, free() { GL.free(...tmp); } };
+  return { blown: p.st?.blown || 0, w, h, s, al, g, dep, sk, fi, f, a1, a2, half, T, gs, person, head, side, cloth, feet, W0, H0, tmp, blurs: {}, free() { GL.free(...tmp); } };
 }
 
 const boke = (q, k, hasFeet) => q.blurs[k] ||= (() => { const t = q.T(q.w / 2, q.h / 2); GL.draw('bokeh', { s: q.half.t, a: q.g, dep: q.dep, px: [1 / q.w, 1 / q.h], R: q.person * q.h * .036 * k * (hasFeet ? .7 : 1) }, t); return t; })();
 
 export function paintLook(q, key, set = {}) {
-  const L = { ...base, ...LOOKS[key] }; if (!q.person) Object.assign(L, { bgDark: L.bgDark * .25, tintK: L.tintK * .75, hdr: L.hdr * .5, clar: L.clar * .4, con: L.con * .45, vig: L.vig * .7, sun: L.sun * .5, haze: L.haze * .5 }); const amt = clamp((set.amt ?? .8) / .8, 0, 1.25), { w, h, head, side } = q, sx = clamp(head[0] + side * (.2 + head[2] * .55), .04, .96), sun = [sx, 1 - clamp(head[1] - head[2] * .55, .04, .9)];
+  const L = { ...base, ...LOOKS[key] }; if (!q.person) Object.assign(L, { bgDark: L.bgDark * .25, tintK: L.tintK * .75, hdr: L.hdr * .5, clar: L.clar * .4, con: L.con * .45, vig: L.vig * .7, sun: L.sun * .5, haze: L.haze * .5 }); const wh = clamp((q.blown - .08) / .2, 0, 1); if (wh) { if (L.bgDark > 0) L.bgDark *= 1 - .9 * wh; L.vig *= 1 - .7 * wh; L.hdr *= 1 - .75 * wh; } // 天空已经过曝成白的：不压暗，压了只会发灰
+  const amt = clamp((set.amt ?? .8) / .8, 0, 1.25), { w, h, head, side } = q, sx = clamp(head[0] + side * (.2 + head[2] * .55), .04, .96), sun = [sx, 1 - clamp(head[1] - head[2] * .55, .04, .9)];
   const a = q.T(w, h), rel = (x, y) => [x, y], near = clamp((head[2] - .07) / .13, 0, 1), bk = boke(q, +(clamp(L.blur * (.35 + .65 * near) * (set.blur ?? .6) / .6, 0, 1.5)).toFixed(2), !!q.feet);
   GL.draw('scene', {
     f: q.f.t, s: q.s, bo: bk.t, fi: q.fi.t, g: q.g, a1: q.a1.t, a2: q.a2.t, S: [w, h], ctr: [head[0], 1 - head[1] - head[2] * .5], person: q.person,
