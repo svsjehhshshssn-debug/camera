@@ -21,7 +21,7 @@ function bundle(list) {
 }
 
 // 大文件下载一次就存在手机里，下次直接用。文件换了就改版本号
-const BOX = 'cp-big-1', hasSW = () => { try { return !!navigator.serviceWorker?.controller; } catch { return false; } };
+const BOX = 'cp-big-1', hasSW = () => { try { return !!document.querySelector('link[rel=manifest]') || !!navigator.serviceWorker?.controller || !!window.Android; } catch { return false; } }; // 装到桌面的版本自己会存，不用存两份
 async function kept(url) { if (hasSW()) return null; try { const c = await Promise.race([caches.open(BOX), new Promise((_, j) => setTimeout(j, 1500))]), r = await c.match(url); return r ? new Uint8Array(await r.arrayBuffer()) : null; } catch { return null; } }
 function keepBig(url, b) { if (hasSW()) return; try { caches.open(BOX).then(c => c.put(url, new Response(b.slice()))).catch(() => { }); } catch { } }
 const bigBuf = async url => { const a = new URL(url, import.meta.url).href, k = await kept(a); if (k) return k.buffer; const r = await fetch(a); if (!r.ok) throw new Error(url + ' ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); keepBig(a, b); return b.buffer; };
