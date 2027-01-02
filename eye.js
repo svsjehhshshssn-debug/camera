@@ -32,8 +32,8 @@ export function tip({ L, P, b, light, shot, pose, spec, noon = (h => h >= 10 && 
   return null;
 }
 // 表情：先让她动一下，自然的表情在动作刚结束的那一秒
-export const SAY = { x1: '闭上眼睛，再慢慢睁开看镜头', x2: '深吸一口气，慢慢呼出来', x3: '想一件最开心的事，笑出来', x4: '额头往前一点，下巴收一点', x5: '先大笑一下，再慢慢收住', x6: '嘴巴放松，眼睛看镜头后面一点', x7: '下巴抬一点，眼睛看远处', x8: '肩膀往下沉，手指放松', x9: '头靠近一点，看着对方笑' };
-export function mood(n, { shot, pose, two, sil, wear }) {
-  if (sil || pose === 'back') return null; if (two) return ['x9', 'x5', 'x2'][n % 3]; if (SIDE.includes(pose)) return ['x7', 'x2', 'x8'][n % 3];
+export const SAY = { x1: '闭上眼睛，再慢慢睁开看镜头', x2: '深吸一口气，慢慢呼出来', x3: '想一件最开心的事，笑出来', x4: '额头往前一点，下巴收一点', x5: '先大笑一下，再慢慢收住', x6: '嘴巴放松，眼睛看镜头后面一点', x7: '下巴抬一点，眼睛看远处', x8: '肩膀往下沉，手指放松', x9: '头靠近一点，看着对方笑', x10: '看看旁边的人，一起笑', x11: '都先闭上眼，听到一再睁开', x12: '肩膀挨着肩膀，再靠近一点' };
+export function mood(n, { shot, pose, two, sil, wear, crew, kid }) {
+  if (sil || pose === 'back') return null; if (crew > 2) return ['x10', 'x12', 'x5', 'x2'][n % 4]; if (two) return ['x9', 'x5', 'x2'][n % 3]; if (SIDE.includes(pose)) return ['x7', 'x2', 'x8'][n % 3];
   return (shot === 'full' ? ['x2', 'x3', 'x8', 'x5'] : shot === 'close' ? ['x1', 'x4', 'x3', 'x6'] : ['x3', 'x1', 'x8', 'x4', 'x5', 'x2'])[n % (shot === 'half' ? 6 : 4)];
 }

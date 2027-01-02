@@ -83,7 +83,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
     </div>
     <button class="link" id="ownP" aria-expanded="false" aria-controls="places">想自己选拍法</button>
     <div id="places" role="group" aria-label="拍照地点" hidden></div>
-    <small id="ver">3.6 版</small>
+    <small id="ver">3.7 版</small>
     <small id="note">照片只在这台手机上处理，不会上传。</small>
     <small id="add" hidden>想像 App 一样用：点 Safari 的分享按钮，选“添加到主屏幕”。</small>
   </div>
@@ -138,6 +138,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #poseB{position:absolute;left:10px;top:158px;width:104px;min-height:44px;padding:0;border-radius:22px;background:#fff3ea;color:#4a1420;font-size:16px;font-weight:700;z-index:2}#guide.intro~#poseB,#guide.big~#poseB{display:none}#guide{transition:width .3s}#guide.intro{width:min(40%,180px)}
 #guide{position:absolute;left:10px;top:10px;width:104px;padding:0;line-height:0;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #fff;z-index:2}#guide.big{width:210px}
 #setB{position:absolute;right:10px;top:10px;background:#170b18b8;color:#fff;z-index:2}
+#meB{position:absolute;left:10px;bottom:68px;min-height:44px;padding:0 14px 0 10px;border-radius:22px;background:#170b18b8;color:#fff;font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px;z-index:2}#meB[hidden]{display:none}#meB.on{background:#ff8363;color:#2a0f14}#meB svg{width:24px;height:24px}
 #far{position:absolute;right:10px;top:64px;max-width:56%;padding:7px 11px;border-radius:12px;background:#170b18b8;color:#fff;font-size:14px;font-weight:600;line-height:1.45;text-align:right;pointer-events:none;white-space:pre-line}#far.low{top:auto;bottom:70px}#far b{color:#ffb79f;font-weight:700}#far i{font-style:normal;color:#a6ecb4}
 #cd{position:absolute;inset:0;display:grid;place-items:center;font-size:150px;font-weight:700;color:#fff;text-shadow:0 4px 30px #000a;pointer-events:none}#cd[hidden]{display:none}
 #who{display:flex;justify-content:center;gap:4px;padding:6px 8px 0}#who button{min-height:38px;padding:0 13px;border-radius:19px;font-size:15px;font-weight:600;color:var(--dim)}#who button[aria-pressed=true]{color:#ffb79f;background:#2a1529}
@@ -176,7 +177,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
     <div id="hd"><div id="cue" role="status">对准她</div><div id="poseT" hidden></div></div>
     <button class="ic" id="snd" aria-label="语音提示" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="m17 10 4 4m0-4-4 4"/></svg></button>
   </header>
-  <div id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="pre"></canvas><canvas id="ov"></canvas><button id="guide" aria-label="照着这样摆，点一下放大" hidden></button><button id="poseB" hidden>换姿势</button><div id="say" hidden></div><div id="zooms" role="group" aria-label="变焦" hidden></div><img id="pop" alt="刚拍好的照片" hidden><div id="flash"></div><button class="ic" id="setB" aria-label="相机设置"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button><div id="far" hidden></div><div id="cd" hidden></div></div>
+  <div id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="pre"></canvas><canvas id="ov"></canvas><button id="guide" aria-label="照着这样摆，点一下放大" hidden></button><button id="poseB" hidden>换姿势</button><div id="say" hidden></div><div id="zooms" role="group" aria-label="变焦" hidden></div><button id="meB" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-4 2.6-6.4 6-6.4s6 2.4 6 6.4M18 8v6M15 11h6"/></svg><span>我也要进来</span></button><img id="pop" alt="刚拍好的照片" hidden><div id="flash"></div><button class="ic" id="setB" aria-label="相机设置"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button><div id="far" hidden></div><div id="cd" hidden></div></div>
   <div id="films" role="group" aria-label="胶片色调" hidden></div>
   <div id="who" role="group" aria-label="AI 摄影师"><button data-w="auto">自动</button><button data-w="man">人像<span>摄影师</span></button><button data-w="land">风景<span>摄影师</span></button></div>
   <div id="bar">

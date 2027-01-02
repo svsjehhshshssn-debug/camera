@@ -78,7 +78,7 @@ export async function loadAI(onProgress = () => {}, onLive = () => {}) {
   };
   addEventListener('pagehide', () => put('cp_run3', 0)); // 自己关掉页面不算出错
   return {
-    matte, matteReady, whereReady, warm, cool() { const m = M; M = null; m?.then(b => b.close(), () => { }); },
+    matte, matteReady, whereReady, warm, heads: async c => { const w = await whereReady; return w ? w.find(c, c.width, c.height) : []; }, cool() { const m = M; M = null; m?.then(b => b.close(), () => { }); },
     live: see,
     pose: (c, mask) => {
       let q = c; const big = Math.max(c.width || 0, c.height || 0); if (big > 1100) { q = document.createElement('canvas'); q.width = Math.round(c.width * 960 / big); q.height = Math.round(c.height * 960 / big); const x = q.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, q.width, q.height); } // 大图先缩小再认人：又快又省内存
