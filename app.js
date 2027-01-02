@@ -257,6 +257,7 @@ function coach(b, W, H, fh) {
   if (S.spec?.d.land && W < H) L.push('把手机横过来拿'); else if (cap && lens > 1 && !S.az && Math.abs(z - lens) > .35 && z < lens) L.push(`放大到 ${lens} 倍`); else if (cap && Math.abs(z - 1) > .05) done.push(`${+z.toFixed(1)} 倍 ✓`);
   if (done.length) L.push(`<i>${done.join(' · ')}</i>`);
   const h = L.join('\n'); if (e.raw !== h) e.innerHTML = e.raw = h; e.hidden = !!S.intro;
+  { const st = $('stage'), k = st.clientHeight / H, y0 = b.headTop * k, y1 = b.chinY * k, r = (b.chinY - b.headTop) * .42 * st.clientWidth / W, cx = (mirror ? W - b.eye.x : b.eye.x) * st.clientWidth / W, m = e.classList.contains('low') ? 26 : 0, hit = y1 > 64 - m && y0 < 64 + e.offsetHeight + m && cx + r > st.clientWidth * .44 - m; e.classList.toggle('low', hit); } // 说明框不挡她的脸：会挡就挪到下面
 }
 function guide(b, light, W, H, now, dt) {
   if (S.spot && S.kind === 'person') return toSpot(b, W, H, now);
