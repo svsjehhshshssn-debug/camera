@@ -33,4 +33,5 @@ jobs:
         if: always()
         run: |
           grep -E "error:|warning:" out/build-ios.txt | sort -u | head -80 > out/problems.txt; tail -30 out/build-ios.txt > out/build-tail.txt; grep -E "error:" out/build-sim.txt | sort -u | head -40 >> out/problems.txt; rm -f out/build-ios.txt out/build-sim.txt
+          (cd out && [ -f chupian.ipa ] && split -b 90m chupian.ipa chupian.ipa.part && rm chupian.ipa) # 单个文件不能超过 100 MB，切成两块
           cd out && git init -q -b ios-build && git config user.name bot && git config user.email bot@users.noreply.github.com && git add -A && git commit -qm "build ${{ github.sha }}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ios-build
