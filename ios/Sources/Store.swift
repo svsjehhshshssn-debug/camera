@@ -132,7 +132,9 @@ enum LivePair {
 }
 
 enum Log {
-    static func w(_ s: String) {
+    private static let t0 = Date()
+    static func w(_ x: String) {
+        let s = x + String(format: "  @%.1f", Date().timeIntervalSince(t0))
         NSLog("CP %@", s)
         #if targetEnvironment(simulator)
         if let p = ProcessInfo.processInfo.environment["CP_LOG"], let d = (s + "\n").data(using: .utf8) { if let h = FileHandle(forWritingAtPath: p) { h.seekToEndOfFile(); h.write(d); h.closeFile() } else { FileManager.default.createFile(atPath: p, contents: d) } }

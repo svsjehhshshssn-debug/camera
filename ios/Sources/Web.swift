@@ -22,7 +22,7 @@ final class Web: UIViewController, WKURLSchemeHandler, WKScriptMessageHandlerWit
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "cam")
         c.userContentController.addUserScript(WKUserScript(source: "window.__ios={v:1};", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         #if targetEnvironment(simulator)
-        if let p = ProcessInfo.processInfo.environment["CP_JS"], let s = try? String(contentsOfFile: p, encoding: .utf8) { c.userContentController.addUserScript(WKUserScript(source: s, injectionTime: .atDocumentEnd, forMainFrameOnly: true)) }
+        if let p = ProcessInfo.processInfo.environment["CP_JS"], let s = try? String(contentsOfFile: p, encoding: .utf8) { c.userContentController.addUserScript(WKUserScript(source: s, injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
         #endif
         web = WKWebView(frame: .zero, configuration: c)
         web.navigationDelegate = self; web.uiDelegate = self
@@ -75,7 +75,7 @@ final class Web: UIViewController, WKURLSchemeHandler, WKScriptMessageHandlerWit
         guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.protocol == "app", let b = m.body as? [String: Any], let k = b["k"] as? String else { r(nil, "no"); return }
         let num = { (k: String) in (b[k] as? NSNumber)?.doubleValue ?? 0 }, yes = (b["v"] as? NSNumber)?.boolValue ?? false, e = Eye.shared
         switch k {
-        case "open": UIApplication.shared.isIdleTimerDisabled = true; turn(); e.open(front: (b["front"] as? NSNumber)?.boolValue ?? false, live: (b["live"] as? NSNumber)?.boolValue ?? false) { x in DispatchQueue.main.async { r(x, nil) } }; return
+        case "open": Log.w("open"); UIApplication.shared.isIdleTimerDisabled = true; turn(); e.open(front: (b["front"] as? NSNumber)?.boolValue ?? false, live: (b["live"] as? NSNumber)?.boolValue ?? false) { x in DispatchQueue.main.async { r(x, nil) } }; return
         case "save": Album.save(b) { x in DispatchQueue.main.async { r(x, nil) } }; return
         case "close": UIApplication.shared.isIdleTimerDisabled = false; e.close()
         case "zoom": e.zoom(num("v"))

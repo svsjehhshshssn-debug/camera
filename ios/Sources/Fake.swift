@@ -12,7 +12,7 @@ final class Fake {
         #if targetEnvironment(simulator)
         q.async {
             if self.base == nil, let p = ProcessInfo.processInfo.environment["CP_IMG"], let i = UIImage(contentsOfFile: p) { self.base = Fake.fit(i, 3024, 4032); self.small = Fake.fit(i, 1080, 1440).jpegData(compressionQuality: 0.8) }
-            let t = DispatchSource.makeTimerSource(queue: self.q); t.schedule(deadline: .now(), repeating: 0.05); t.setEventHandler { if let d = self.small { Eye.shared.push(d) } }; t.resume(); self.timer = t
+            Log.w("fake ready"); let t = DispatchSource.makeTimerSource(queue: self.q); t.schedule(deadline: .now(), repeating: 0.05); t.setEventHandler { if let d = self.small { Eye.shared.push(d) } }; t.resume(); self.timer = t
         }
         #endif
     }

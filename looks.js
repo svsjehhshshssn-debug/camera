@@ -163,7 +163,7 @@ export function stage(lab, p, set, H) {
   }
   const real = p.side || 0, side = Math.abs(real) > .25 ? Math.sign(real) : p.st?.bright ? Math.sign(p.st.bright[0] - head[0]) || 1 : freeR >= freeL ? 1 : -1, feet = p.body?.hasFeet && p.body.footY < H0 * .995 ? p.body : null;
   let face = null; if (p.f) { const X = p.f.pt.map(t => t[0] / W0), Y = p.f.pt.map(t => t[1] / H0), x0 = Math.min(...X), y0 = Math.min(...Y), fw = Math.max(...X) - x0, fh = Math.max(...Y) - y0; face = { x: x0 + fw * .22, y: y0 + fh * .2, w: fw * .56, h: fh * .62, goal: 0 }; const m = mk(40, 48), mx = ctx2(m, 1); mx.drawImage(p.t0, clamp(face.x, 0, .95) * W0, clamp(face.y, 0, .95) * H0, face.w * W0, face.h * H0, 0, 0, 40, 48); face.goal = faceGoal(pct(mx.getImageData(0, 0, 40, 48).data)); }
-  return { face, bgL: p.st?.bgMean ?? .4, blown: p.st?.blown || 0, w, h, s, al, g, dep, sk, fi, f, a1, a2, half, T, gs, person, head, side, cloth, feet, W0, H0, tmp, blurs: {}, free() { GL.free(...tmp); } };
+  return { face, fine: p.fine !== false, bgL: p.st?.bgMean ?? .4, blown: p.st?.blown || 0, w, h, s, al, g, dep, sk, fi, f, a1, a2, half, T, gs, person, head, side, cloth, feet, W0, H0, tmp, blurs: {}, free() { GL.free(...tmp); } };
 }
 
 const boke = (q, k, hasFeet) => q.blurs[k] ||= (() => { const t = q.T(q.w / 2, q.h / 2); GL.draw('bokeh', { s: q.half.t, a: q.g, dep: q.dep, px: [1 / q.w, 1 / q.h], R: q.person * q.h * .036 * k * (hasFeet ? .7 : 1) }, t); return t; })();
@@ -171,6 +171,7 @@ const boke = (q, k, hasFeet) => q.blurs[k] ||= (() => { const t = q.T(q.w / 2, q
 export function paintLook(q, key, set = {}) {
   const L = { ...base, ...LOOKS[key] }; if (!q.person && !['slide', 'ocean', 'forest', 'autumn', 'sunset', 'city'].includes(key)) Object.assign(L, { bgDark: L.bgDark * .25, tintK: L.tintK * .75, hdr: L.hdr * .5, clar: L.clar * .4, con: L.con * .45, vig: L.vig * .7, sun: L.sun * .5, haze: L.haze * .5 }); if (L.sep && q.person && q.face) L.bgDark += clamp((q.bgL - q.face.goal + .12) * .6, 0, .2) * L.sep; const wh = clamp((q.blown - .08) / .2, 0, 1); // 大片感：人是画面里最显眼的，背景比人暗一点、安静一点
   if (wh) { if (L.bgDark > 0) L.bgDark *= 1 - .9 * wh; L.vig *= 1 - .7 * wh; L.hdr *= 1 - .75 * wh; } // 天空已经过曝成白的：不压暗，压了只会发灰
+  if (q.person && !q.fine) { L.blur *= .4; if (L.bgDark > 0) L.bgDark *= .4; L.rim = 0; L.key *= .5; } // 发丝级抠图没载入：虚化和压暗都收着，免得人边上一圈毛边
   const amt = clamp((set.amt ?? .8) / .8, 0, 1.25); for (const k of ['con', 'fade', 'bloom', 'grain', 'vig', 'teal', 'hal']) L[k] *= amt; for (const k of ['sh', 'hi']) L[k] = L[k].map(v => v * amt); L.sat = 1 + (L.sat - 1) * amt; L.gam = 1 + (L.gam - 1) * amt; L.bw = Math.min(1, L.bw * amt * 1.25); // 强度拉到 0 就是原来的颜色
   const { w, h, head, side } = q, sx = clamp(head[0] + side * (.2 + head[2] * .55), .04, .96), sun = [sx, 1 - clamp(head[1] - head[2] * .55, .04, .9)];
   const a = q.T(w, h), rel = (x, y) => [x, y], near = clamp((head[2] - .07) / .13, 0, 1), bk = boke(q, +(clamp(L.blur * (.35 + .65 * near) * (set.blur ?? .6) / .6, 0, 1.5)).toFixed(2), !!q.feet);
