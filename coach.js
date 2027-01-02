@@ -25,17 +25,19 @@ export function readBody(lm, W, H) {
     const u = [h.x - k.x, h.y - k.y], w = [a.x - k.x, a.y - k.y];
     return (u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w) || 1) < -.93;
   };
+  const standing = legStraight(hL, kL, aL) && legStraight(hR, kR, aR), legH = (avg(aL.y, aR.y) - hipY) / torso, hipsIn = inside(hL) && inside(hR) && hipY - headTop > d * 6, toes = (inside(aL) || inside(aR)) && Math.max(aL.y, aR.y) < H * .99 && footY < H; // 坐着蹲着，常有一只脚被挡住
+  const seated = !standing && hipsIn && toes && legH < 1.3 && footY - headTop > d * 7, squat = seated && legH < .85 && kneeY < hipY + torso * .35, tbl = !hipsIn && Math.max(hL.v, hR.v) < .55 && hipY < H * .97 && shoulderY < H * .7 && shoulderY - headTop < H * .34;
   const headHalf = Math.max(d * 1.6, earD * .6), core = [sL.x, sR.x, ...(hL.v > .3 || hR.v > .3 ? [hL.x, hR.x] : [])], legs = [kL, kR, aL, aR].filter(q => q.v > .3).map(q => q.x);
   return {
     coreL: Math.min(...core), coreR: Math.max(...core), legL: Math.min(...core, ...legs), legR: Math.max(...core, ...legs), headHalf,
     eye, d, headTop, top, handsUp: up.length > 0, upBox: up.length ? { l: Math.min(...up.map(h => h.x)) - d * 1.4, r: Math.max(...up.map(h => h.x)) + d * 1.4, t: Math.min(...up.map(h => h.y)) - d * 1.4 } : null, footY, shoulderY, hipY, kneeY, shoulderW, torso,
     chinY: mouthY + d * .95, square: Math.abs(sL.x - sR.x) / torso, // 肩膀多正：1 左右是正对镜头
     ankleY: avg(aL.y, aR.y),
-    hasFeet: inside(aL) && inside(aR) && footY < H && footY - headTop > d * 13, // 身体比例不对就不信
-    feetIn: inside(aL) && inside(aR) && footY < H, // 坐着时用：脚在画面里就行
-    hasHips: inside(hL) && inside(hR) && hipY - headTop > d * 6,
+    hasFeet: toes && (seated || footY - headTop > d * 13), seated, squat, tbl, // 身体比例不对就不信
+    feetIn: toes, // 坐着时用：脚在画面里就行
+    hasHips: hipsIn,
     hasKnees: inside(kL) && inside(kR),
-    standing: legStraight(hL, kL, aL) && legStraight(hR, kR, aR),
+    standing,
     legRatio: (avg(aL.y, aR.y) - hipY) / torso,
     minX: Math.min(...all.map(q => q.x), eye.x - headHalf), maxX: Math.max(...all.map(q => q.x), eye.x + headHalf),
     cx: avg(eye.x, sL.x, sR.x, hL.v > .5 ? avg(hL.x, hR.x) : avg(sL.x, sR.x)),
@@ -49,35 +51,39 @@ export function cutSide(b, shot, W) {
   if (r - l + 2 * m > W * .86) return 0; // 太近了，左右挪没用
   return r + m > W ? 1 : l - m < 0 ? -1 : 0;
 }
-export function pickShot(b) { return b.hasFeet ? 'full' : b.hasHips || b.handsUp ? 'half' : 'close'; }
+export function pickShot(b) { return b.hasFeet ? 'full' : b.hasHips || b.handsUp || b.tbl ? 'half' : 'close'; }
 // 尊重拍的人原来的取景：裁剪最多裁到 keep 这个比例，没拍到脚的裁得更少
-export function relax(f, W, H, keep, b) {
-  if (!b?.hasFeet) keep = Math.max(keep, .84); const q = Math.max(1, Math.min(keep * W / f.w, keep * H / f.h)); if (q <= 1) return f;
+export function relax(f, W, H, keep, b, live) { // live：刚刚对着格子拍的，按格子裁；别处来的照片少裁一点
+  if (!b?.hasFeet && !live) keep = Math.max(keep, .84); const q = Math.max(1, Math.min(keep * W / f.w, keep * H / f.h)); if (q <= 1) return f;
   const w = Math.min(W, f.w * q), h = Math.min(H, f.h * q); return { x: clamp(f.x - (w - f.w) / 2, 0, W - w), y: clamp(f.y - (h - f.h) * .4, 0, H - h), w, h };
 }
 
 // 理想取景框（可能超出画面，超出的部分就是要提示走位的方向）
-// style：center 居中 / third 三分线 / wide 人小景大 / auto 看她脸朝哪边
-export const STYLE = { center: '居中', third: '三分线', thirdL: '三分线', thirdR: '三分线', wide: '人小景大', wideL: '人小景大', wideR: '人小景大' };
+// 用九宫格放人：上面一整排留给花、天、楼，人在下面两排。全身脚贴着底边，显高
+// center 中下两格 / thirdL 人在右下四格、左边留景 / thirdR 人在左下四格 / wide 人更小、景更大 / table 坐在桌边，菜放最下面一排
+export const STYLE = { center: '中下两格', third: '靠边四格', thirdL: '右下四格', thirdR: '左下四格', wide: '头顶多留景', wideL: '右下角', wideR: '左下角', table: '菜在最下一排', tableL: '人在右上四格', tableR: '人在左上四格', tableT: '人在中上两排' };
+/** 该站进哪几格：[左列, 右列, 上排, 下排]，都从 0 数 */
+export const CELL = { center: [1, 1, 1, 2], thirdL: [1, 2, 1, 2], thirdR: [0, 1, 1, 2], wide: [1, 1, 1, 2], wideL: [2, 2, 1, 2], wideR: [0, 0, 1, 2], table: [0, 2, 0, 1], tableL: [1, 2, 0, 1], tableR: [0, 1, 0, 1], tableT: [0, 2, 0, 1] };
 const spread = b => (b.maxX - b.minX) / Math.max(1, b.footY - b.top) > .62; // 手臂张开：放中间，不然手会被切掉
-export const styleOf = (b, shot, style) => style && style !== 'auto' ? style : shot === 'close' || (shot === 'full' && spread(b)) ? 'center' : Math.abs(b.look) > .2 ? 'third' : 'center';
+export const styleOf = (b, shot, style) => style && style !== 'auto' ? style : b.tbl && shot === 'half' ? 'table' : shot === 'close' || (shot === 'full' && spread(b)) ? 'center' : Math.abs(b.look) > .2 ? 'third' : 'center';
 /** 定下来就不再变：三分线连左右也定住，免得她一转头圆点就跳 */
 export const settle = (b, shot, style) => { const s = styleOf(b, shot, style); return s === 'third' ? (Math.abs(b.look) > .1 && b.look < 0 ? 'thirdL' : 'thirdR') : s; };
 export function idealFrame(b, shot, aspect, style = 'auto') {
-  style = styleOf(b, shot, style); const wide = style.startsWith('wide'); let top = b.headTop, bottom, head, foot;
-  if (shot === 'full') { top = b.top; bottom = b.footY; head = wide ? .34 : .17; foot = wide ? .12 : .075; }
-  else if (shot === 'half') { bottom = b.hasKnees || b.kneeY > b.hipY ? b.hipY + .42 * (b.kneeY - b.hipY) : b.hipY + b.torso * .35; head = wide ? .26 : .14; foot = 0; }
-  else { bottom = b.shoulderY + b.shoulderW * .42; head = .1; foot = 0; }
+  style = styleOf(b, shot, style); const wide = style.startsWith('wide'), third = style.startsWith('third'), tab = style.startsWith('table'), land = aspect > 1; let top = b.headTop, bottom, head, foot = 0;
+  if (tab) { head = style === 'tableT' ? .1 : style === 'table' ? .2 : .13; bottom = b.headTop + (b.shoulderY - b.headTop) * (1 - head) / (land ? .32 : .21); }
+  else if (shot === 'full') { top = b.top; bottom = b.footY; head = b.handsUp && b.headTop - b.top > b.d ? (wide ? .32 : .2) : wide ? .43 : .315; foot = b.seated ? .06 : wide ? .045 : .035; }
+  else if (shot === 'half') { const knee = b.hasKnees || b.kneeY > b.hipY ? b.kneeY - b.hipY : b.torso * .85; bottom = land ? b.hipY - b.torso * (wide ? .25 : .05) : b.hipY + knee * (wide ? .5 : third ? .5 : .58); head = wide ? .42 : land ? .2 : third ? .32 : .25; }
+  else { bottom = b.shoulderY + b.shoulderW * (land ? .2 : .42); head = .13; }
   let h = (bottom - top) / (1 - head - foot), w = h * aspect, grow = 1;
-  const need = shot === 'full' ? (b.maxX - b.minX) * 1.14 : shot === 'half' ? b.shoulderW * 1.5 : b.shoulderW * 1.05;
+  const need = tab ? 0 : shot === 'full' ? (b.maxX - b.minX) * (b.seated ? 1.22 : 1.14) : shot === 'half' ? b.shoulderW * 1.5 : b.shoulderW * 1.05;
   if (w < need) { grow = need / w; w *= grow; h *= grow; }
-  const mid = shot === 'full' ? (b.minX + b.maxX) / 2 * .5 + b.cx * .5 : b.eye.x * .6 + b.cx * .4;
+  const mid = tab ? b.eye.x * .5 + b.cx * .5 : shot === 'full' ? (b.minX + b.maxX) / 2 * .5 + b.cx * .5 : b.eye.x * .6 + b.cx * .4;
   // 脸朝哪边，哪边多留一点空间
-  const side = /L$/.test(style) ? -1 : /R$/.test(style) ? 1 : Math.abs(b.look) > .1 ? Math.sign(b.look) : 1, x = mid - w / 2 + (/^third|[LR]$/.test(style) ? side * w * .155 : b.look * w * .05);
-  const y = shot === 'full' ? bottom + h * foot - h : bottom - h + (grow > 1 ? (h - h / grow) * .35 : 0);
-  const box = shot === 'full' ? { l: b.minX - b.d * 1.6, r: b.maxX + b.d * 1.6, t: top - b.d * .8, b: bottom + b.d * .5 } : { l: b.eye.x - b.d * 2, r: b.eye.x + b.d * 2, t: top - b.d * .4, b: b.chinY };
+  const side = /L$/.test(style) ? -1 : /R$/.test(style) ? 1 : Math.abs(b.look) > .1 ? Math.sign(b.look) : 1, x = mid - w / 2 + (/^third|[LR]$/.test(style) ? side * w * (wide ? .19 : .155) : b.look * w * .04), cut = shot === 'full' ? 0 : Math.max(0, b.maxX + b.d * .35 - x - w) - Math.max(0, x - b.minX + b.d * .35), xx = x + clamp(cut, -w * .12, w * .12); // 手肘和手也要留在画面里
+  const y = tab ? top - head * h : shot === 'full' ? bottom + h * foot - h : bottom - h + (grow > 1 ? (h - h / grow) * .35 : 0);
+  const box = shot === 'full' ? { l: b.minX - b.d * 1.4, r: b.maxX + b.d * 1.4, t: top - b.d * .8, b: bottom + b.d * .15 } : { l: b.eye.x - b.d * 2, r: b.eye.x + b.d * 2, t: top - b.d * .4, b: b.chinY };
   if (b.upBox) { box.l = Math.min(box.l, b.upBox.l); box.r = Math.max(box.r, b.upBox.r); box.t = Math.min(box.t, b.upBox.t); } // 举起来的手不能切
-  return { x, y, w, h, box };
+  return { x: xx, y, w, h, box, head, foot };
 }
 
 // 塞回画面里，得到真正能裁出来的框
@@ -98,9 +104,9 @@ export function judge(b, shot, aspect, W, H, light = {}, style = 'auto') {
   const L = -f.x, R = f.x + f.w - W, T = -f.y, B = f.y + f.h - H;
   let cue = null;
   if (shot === 'full' && !b.hasFeet) cue = b.headTop > H * .22 ? 'down' : 'back';
-  else if (shot === 'half' && !b.hasHips) cue = b.headTop > H * .25 ? 'down' : 'back';
-  else if (f.h > H * 1.16 || f.w > W * 1.16) cue = 'back';
-  else if (f.h < H * .5) cue = 'fwd';
+  else if (shot === 'half' && !b.hasHips && !b.tbl && !String(style).startsWith('table')) cue = b.headTop > H * .25 ? 'down' : 'back';
+  else if (f.h > H * 1.12 || f.w > W * 1.12) cue = 'back';
+  else if (f.h < H * .56) cue = 'fwd';
   else if (T > ty && B > ty) cue = 'back';
   else if (T > ty) cue = 'up';
   else if (B > ty) cue = 'down';
@@ -109,10 +115,10 @@ export function judge(b, shot, aspect, W, H, light = {}, style = 'auto') {
   else if (R > tx) cue = 'right';
   let soft = null;
   if (!cue) {
-    if (shot === 'full' && b.standing && b.legRatio < 1.36) soft = 'low';
+    if (shot === 'full' && b.standing && b.legRatio < 1.3) soft = 'low';
     else if (light.face != null && light.face < .24 && light.scene - light.face > .1) soft = 'dark';
     else if (light.face > .93) soft = 'bright';
   }
-  const over = Math.max(0, L / f.w, R / f.w, T / f.h, B / f.h), size = f.h < H * .5 ? 1 - f.h / (H * .5) : Math.max(0, f.h / H - 1);
+  const over = Math.max(0, L / f.w, R / f.w, T / f.h, B / f.h), size = f.h < H * .56 ? 1 - f.h / (H * .56) : Math.max(0, f.h / H - 1);
   return { cue, soft, ok: !cue, crop, ideal: f, score: Math.round(100 * clamp(1 - over * 2.2 - size * 1.2 - (soft ? .1 : 0), 0, 1)) };
 }

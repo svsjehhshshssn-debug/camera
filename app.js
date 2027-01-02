@@ -2,7 +2,7 @@
 import { lang, setLang, T, selfie } from './lang.js';
 import { loadAI, rescue } from './ai.js';
 import { Lab, clone, faceGoal } from './photo.js';
-import { PLACES, CAM, FRAME, LIGHT, sample, setup, thumb, lightNow } from './plan.js';
+import { PLACES, HOME, CAM, FRAME, LIGHT, sample, setup, thumb, lightNow } from './plan.js';
 import { critique, clutter, focal } from './critic.js';
 import { compose, mood, Tracker } from './scene.js';
 import { findSpot } from './spot.js';
@@ -10,15 +10,15 @@ import { Preview } from './live.js';
 import { stage, paintLook, rankLooks, LOOKS, FAV, CATS } from './looks.js';
 import { cfg, saveCfg, RATIO, sheet, tilt, startTilt, Clip, turned, cropper, maker } from './tools.js';
 import { ios, screen, open as openIOS, photo as shotIOS, play, save as saveIOS, setLive, focus, buzz, expose } from './ios.js';
-import { readBody, pickShot, judge, relax, cutSide, styleOf, settle, STYLE, SHOTS } from './coach.js';
-const ADVICE = { fwd: '往前走两步，让她在画面里更大', back: '往后退两步，别切到头、手和脚', left: '镜头往左一点，把她放进来', right: '镜头往右一点，把她放进来', up: '镜头抬高一点，头顶多留些空', down: '镜头压低一点，把脚拍全', low: '你蹲低一点，手机放到她腰的高度，腿会更长', dark: '她脸有点暗，让她转向亮的一边', bright: '光太硬，换到阴凉的地方' };
+import { readBody, pickShot, judge, relax, cutSide, styleOf, settle, STYLE, CELL, SHOTS } from './coach.js';
+const ADVICE = { fwd: '往前走两步，让她在画面里更大', back: '往后退两步，别切到头、手和脚', left: '镜头往左一点，把她放进来', right: '镜头往右一点，把她放进来', up: '镜头抬高一点，头顶多留些空', down: '镜头压低一点，把脚拍全', low: '手机放低到她胸口，再退后一点，腿会更长', dark: '她脸有点暗，让她转向亮的一边', bright: '光太硬，换到阴凉的地方' };
 
 const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('cp_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('cp_' + k, JSON.stringify(v)); } catch { } } };
 const TEXT = {
   none: '让她走进画面', fwd: '往前走两步', back: '往后退两步', left: '镜头往左移', right: '镜头往右移', up: '镜头往上抬', down: '镜头往下压',
-  low: '蹲低，手机放到她腰的高度', dark: '脸太暗，让她转向亮处', bright: '光太硬，换到阴凉处',
-  messy: '背景太乱，你往旁边挪两步', turn: '让她身体侧过去一点', goL: '让她往左走', goR: '让她往右走', spotok: '站这里正好', bg: '先看背景，选最出片的位置'
+  low: '手机放低到她胸口，再退后一点', dark: '脸太暗，让她转向亮处', bright: '光太硬，换到阴凉处',
+  messy: '背景太乱，你往旁边挪两步', line: '手机举高一点，别让横线穿过她的头', turn: '让她身体侧过去一点', goL: '让她往左走', goR: '让她往右走', spotok: '站这里正好', bg: '先看背景，选最出片的位置'
 };
 // move:true = 动起来抓拍
 const POSES = {
@@ -61,7 +61,7 @@ const clips = {}; const clip = async id => clips[id] ||= fetch(new URL(`voice/${
 async function say(...ids) { // 一次只说一件事，新的会打断旧的
   const me = ++saying; if (!sound) return;
   for (const id of ids) {
-    try { const u = await clip(id); if (me !== saying) return; au.src = u; await au.play(); await new Promise(r => { au.onended = au.onerror = r; setTimeout(r, 5000); }); } catch { return; }
+    try { const u = await clip(id); if (me !== saying) return; au.src = u; await au.play(); await new Promise(r => { au.onended = au.onerror = r; setTimeout(r, 9000); }); } catch { return; }
     if (me !== saying) return;
   }
 }
@@ -74,10 +74,13 @@ const vid = ios ? screen($('vid')) : $('vid'), ov = $('ov'), cx = ov.getContext(
 let stream, facing = 'environment', mirror = false, auto = true, running = false, S;
 const newSession = () => ({ phase: 'look', kind: null, calm: 0, shot: null, style: 'auto', free: null, n: 0, pose: null, since: 0, still: 0, prev: null, cue: '', cueAt: 0, said: '', saidAt: 0, soft: {}, frame: null, hold: 0, wait: performance.now() + 1200, busy: false, poseN: {} });
 
-const MOVES = ['walk', 'twirl', 'backlook', 'hand', 'stretch'], SEAT = ['sit', 'sitside', 'cup', 'chin'];
+const MOVES = ['walk', 'twirl', 'backlook', 'hand', 'stretch', 'toss'], SEAT = ['sit', 'sitside', 'cup', 'chin', 'chop', 'plate', 'squat'];
+const vidOf = (k, i) => PLACES[k].shots[i].id, LENS = q => parseFloat(q.lens) || 1, swapLR = s => mirror ? s.replace(/[LR]$/, c => c === 'L' ? 'R' : 'L') : s;
+const KEEPS = () => ios || (hdOK && 'ImageCapture' in window) ? .6 : .74; // 有真正的大照片，就可以多裁一点，按格子裁到位
+const FILM = { flower: 'bloomy', sight: 'castle', rail: 'river', sea: 'clear', park: 'clear', cafe: 'bistro' }; // 每种地点配好的色调
 async function openCam(shotPlan) {
   if (aiErr) return location.reload(); const spec = shotPlan?.spec || null, btn = spec ? (live ? $('shotB') : $('liveB')).querySelector('span') : null; if (btn) { btn.textContent = '正在打开相机…'; try { sessionStorage.setItem('cp_plan', JSON.stringify([Date.now(), plan.k, plan.i])); } catch { } }
-  warn(''); au.src = await clip(spec ? plan.k + plan.i : 'aim').catch(() => ''); au.play().catch(() => { });
+  warn(''); au.src = await clip(spec ? spec.id : 'aim').catch(() => ''); au.play().catch(() => { });
   label('正在打开相机…');
   try { sessionStorage.setItem('cp_ask', Date.now()); } catch { }
   try { await startStream(); } catch (e) {
@@ -92,7 +95,7 @@ async function openCam(shotPlan) {
 }
 function begin(spec) { // 开始一轮取景；带着镜头单时，景别、姿势、倍数都按它来
   show('cam'); S = newSession(); S.spec = spec; running = true; hidePose(); $('pop').hidden = $('far').hidden = $('cd').hidden = $('sheet').hidden = true; $('who').hidden = !!spec; whoUI(); if (cfg.level || !window.DeviceMotionEvent?.requestPermission) startTilt(false); zoomUI(); filmUI();
-  if (spec) { S.kind = 'person'; S.shot = spec.shot; S.seat = SEAT.includes(spec.pose); S.pose = { id: plan.k + plan.i, text: spec.her, move: MOVES.includes(spec.pose) }; showPose(plan.k, plan.i, spec.her, 5500); zoomTo(parseInt(spec.lens)); say(plan.k + plan.i); }
+  if (spec) { S.kind = 'person'; S.shot = spec.shot; S.seat = SEAT.includes(spec.pose); S.pose = { id: spec.id, text: spec.her, move: MOVES.includes(spec.pose) }; showPose(plan.k, plan.i, spec.her, 5500); zoomTo(LENS(spec)); say(spec.id); }
   else if (cfg.who === 'land') { zoomTo(1); S.wait = performance.now() + 1600; say('aim'); }
   else { zoomTo(1); const i = [4, 7][Math.floor(Math.random() * 2)]; usePose({ ...PLACES.any.shots[i], i }); S.first = true; S.wait = performance.now() + 5200; S.intro += 1000; say('aim', 'any' + i); }
   layout(); phase('look');
@@ -141,16 +144,17 @@ function phase(p) { S.phase = p; if (p === 'look' || p === 'scan') S.rs = S.gt =
 function scan(tap) {
   if (!S || S.busy || S.phase === 'shot') return; const W = vid.videoWidth, H = vid.videoHeight; if (!W) return;
   if (cfg.who === 'man' && !S.spec && !S.subj && !tap && !S.body) return setCue(mirror ? '把脸放进画面' : '让她走进画面');
-  grabSmall(); if (tap) S.subj = true; S.kind = S.spec ? 'person' : S.subj || cfg.who === 'land' ? 'scene' : S.body || cfg.who === 'man' ? 'person' : 'scene'; S.rank = rankOf({ st: mood(small), body: S.kind === 'person' }); S.auto = S.rank[0]; filmUI(); S.T = null; S.cue = ''; S.hold = 0; S.soft = {};
+  grabSmall(); if (tap) S.subj = true; S.kind = S.spec ? 'person' : S.subj || cfg.who === 'land' ? 'scene' : S.body || cfg.who === 'man' ? 'person' : 'scene'; S.rank = rankOf({ st: mood(small), body: S.kind === 'person' }); if (S.spec) { const f = S.spec.d.sil ? 'shade' : FILM[plan?.k]; if (f) S.rank = [f, ...S.rank.filter(k => k !== f)].slice(0, 3); } S.auto = S.rank[0]; filmUI(); S.T = null; S.cue = ''; S.hold = 0; S.soft = {};
+  if (S.kind === 'scene' && S.az) { S.az = false; zoomTo(1); S.kind = null; return phase('look'); }
   if (S.kind === 'scene') { S.first = false; hidePose(); S.cands = compose(small, W, H, { tap, aspect: cfg.ratio === '3:4' && W < H ? null : AR() }).list; S.ci = 0; S.track = new Tracker(W, H); S.track.reset(vid); S.pos = { x: 0, y: 0 }; }
   else if (S.spec) { S.why = ''; }
-  else { const b = S.body, first = S.first; S.first = false; S.opts = ORDER.filter(s => s === 'full' ? b.hasFeet : s === 'half' ? b.hasHips : true); if (S.shot && !S.opts.includes(S.shot)) S.shot = null; S.shot ||= pickShot(b); const go = pickSpot(!S.n || S.n % 3 === 0); if (go) { if (!first) S.free = null; S.intro = 0; for (const k of ['guide', 'say', 'poseT', 'poseB']) $(k).hidden = true; if (!first) say('bg'); } else if (!first || !S.free || (S.shot === 'close' && S.free.i === 7)) pose1(); }
-  const rs = S.rs; phase('scan'); if (S.kind === 'person') S.rs = S.spec || !S.why ? 0 : rs;
+  else { const b = S.body, first = S.first; S.first = false; S.opts = ORDER.filter(s => s === 'full' ? b.hasFeet : s === 'half' ? b.hasHips : true); if (S.shot && !S.opts.includes(S.shot)) S.shot = null; S.shot ||= pickShot(b); const go = pickSpot(!S.n || S.n % 3 === 0); if (go) { if (!first) S.free = null; S.intro = 0; for (const k of ['guide', 'say', 'poseT', 'poseB']) $(k).hidden = true; if (!first) say('bg'); } else if (!first || !S.free || (S.shot === 'close' && S.free.i === 7) || seatOf(b) !== (S.free.d?.sit || 0)) pose1(); }
+  const rs = S.rs; phase('scan'); if (S.kind === 'person') S.rs = S.spec ? swapLR(S.spec.st) : S.why ? rs : 0;
 }
 // AI 选站位：看完背景，定她站哪里、取景怎么摆。全身会请她走过去；半身只选取景
 function pickSpot(move) {
-  const b = S.body, W = vid.videoWidth, H = vid.videoHeight; S.spot = null; S.why = ''; if (!b || S.style !== 'auto' || S.shot === 'close' || mirror) return false;
-  let r = null; try { r = findSpot(small, b, S.shot, W, H, { aspect: AR(), move: move && S.shot === 'full' && b.hasFeet, used: S.used ||= {} }); } catch (e) { console.warn('spot', e); } if (!r) return false; S.rs = r.style; S.why = r.why; S.best = r;
+  const b = S.body, W = vid.videoWidth, H = vid.videoHeight; S.spot = null; S.why = ''; if (!b || S.style !== 'auto' || S.shot === 'close' || mirror || b.tbl) return false;
+  let r = null; try { r = findSpot(small, b, S.shot, W, H, { aspect: AR(), move: move && S.shot === 'full' && b.hasFeet && !b.seated, used: S.used ||= {} }); } catch (e) { console.warn('spot', e); } if (!r) return false; S.rs = r.style; S.why = r.why; S.best = r;
   if (r.dx) { S.spot = { x: b.cx / W + r.dx, y: b.footY / H, steps: r.steps, t: 0 }; S.track = new Tracker(W, H); S.track.reset(vid); } return !!r.dx;
 }
 function toSpot(b, W, H, now) { // 圈贴在地上，不跟着手机跑；她走进圈里才往下进行
@@ -160,7 +164,7 @@ function toSpot(b, W, H, now) { // 圈贴在地上，不跟着手机跑；她走
   q.ok = Math.abs(d) < Math.max(.045, b.d * .9 / W) ? (q.ok || 0) + 1 : 0; if (q.ok > 2) { S.spot = null; S.gt = 0; navigator.vibrate?.(25); arrive(true); return; }
   const real = 1.6 / Math.max(1, b.footY - b.headTop) * W, n = Math.max(1, Math.round(Math.abs(d) * real / .6)); S.cue = d > 0 ? 'goR' : 'goL'; setCue(`让她往${d > 0 ? '右' : '左'}走 ${n} 步`); const e = $('far'), t = `<b>AI 选站位</b>\n${S.why}`; if (e.raw !== t) e.innerHTML = e.raw = t; e.hidden = false;
 }
-function arrive(ok) { S.cue = ''; S.said = ''; if (S.spec) return; if (S.free) usePose(S.free); else pose1(); saying++; say(...(ok ? ['spotok'] : []), 'any' + S.free.i); }
+function arrive(ok) { S.cue = ''; S.said = ''; if (S.spec) return; if (S.free) usePose(S.free); else pose1(); saying++; say(...(ok ? ['spotok'] : []), ...(S.free ? ['any' + S.free.i] : [])); }
 // 随手拍也教姿势：新姿势先放大示范并念出来，几秒后缩到左上角；那句话一直留在最上面
 function showPose(place, i, text, hold = 4200) {
   const who = mirror ? '你来：' : '让她：', g = $('guide'); g.innerHTML = sample(place, i); g.hidden = false; g.classList.remove('big'); g.classList.add('intro');
@@ -168,14 +172,17 @@ function showPose(place, i, text, hold = 4200) {
   S.wait = performance.now() + hold; S.intro = performance.now() + 3400; S.hold = 0;
 }
 function hidePose() { S.free = S.pose = null; for (const k of ['guide', 'say', 'poseT', 'poseB']) $(k).hidden = true; }
+// 她现在坐着、蹲着、还是坐在桌边：教的姿势要对得上
+const seatOf = b => !b ? 0 : b.tbl ? 3 : b.squat ? 2 : b.seated ? 1 : 0;
 function pose1(next) {
-  const L = PLACES.any.shots.map((q, i) => ({ ...q, i })).filter(q => q.shot === (S.shot || 'half') && !(mirror && ['backlook', 'farlook', 'windowlook'].includes(q.pose))); if (!L.length) return;
+  const st = S.shot === 'close' ? 0 : seatOf(S.body);
+  const L = PLACES.any.shots.map((q, i) => ({ ...q, i })).filter(q => q.shot === (S.shot || 'half') && (q.d.sit || 0) === st && !(mirror && ['backlook', 'farlook', 'windowlook'].includes(q.pose))); if (!L.length) return;
   const at = L.findIndex(q => q.i === S.free?.i); if (next) S.poseN[S.shot || 'half'] = at >= 0 ? at + 1 : (S.poseN[S.shot || 'half'] ?? -1) + 1; usePose(L[Math.max(0, S.poseN[S.shot || 'half'] ??= Math.floor(Math.random() * L.length)) % L.length]); say('any' + S.free.i);
 }
 function usePose(q) { S.free = q; S.pose = { id: 'any' + q.i, text: q.her, move: MOVES.includes(q.pose) }; showPose('any', q.i, q.her); if (S.phase === 'lock') phase('guide'); }
 function another() { // 换一种构图
-  if (S.kind === 'scene') { S.ci = (S.ci + 1) % S.cands.length; } else if (S.spec) return scan(); else { // 全身居中 → 三分线 → 人小景大 → 半身 → 特写
-    const o = (S.opts?.length ? S.opts : ORDER).flatMap(k => k === 'close' ? [[k, 'center']] : k === 'full' ? [[k, 'center'], [k, 'third'], [k, 'wide']] : [[k, 'center'], [k, 'third']]), now = S.style && S.style !== 'auto' ? S.style : S.body ? styleOf(S.body, S.shot, 'auto') : 'center', n = o[(o.findIndex(q => q[0] === S.shot && q[1] === now) + 1) % o.length], same = n[0] === S.shot; [S.shot, S.style] = n; S.rs = S.gt = 0; S.spot = null; S.why = ''; if (!same) pose1(); else S.wait = performance.now() + 900;
+  if (S.kind === 'scene') { S.ci = (S.ci + 1) % S.cands.length; } else if (S.spec) return scan(); else { // 一格一格换：中下两格 → 右下 → 左下 → 头顶多留景 → 半身 → 特写
+    const tb = S.body?.tbl, o = (S.opts?.length ? S.opts : ORDER).flatMap(k => (k === 'close' ? ['center'] : k === 'half' && tb ? ['table', 'tableL', 'tableR'] : ['center', 'thirdL', 'thirdR', 'wide']).map(s => [k, s])), now = S.style && S.style !== 'auto' ? S.style : S.rs || (S.body ? settle(S.body, S.shot || 'half', 'auto') : 'center'), n = o[(o.findIndex(q => q[0] === S.shot && q[1] === now) + 1) % o.length], same = n[0] === S.shot; [S.shot, S.style] = n; S.rs = S.gt = 0; S.spot = null; S.why = ''; if (!same) pose1(); else S.wait = performance.now() + 900;
   }
   S.T = null; S.hold = 0; phase('guide');
 }
@@ -184,16 +191,26 @@ function grabSmall() { const W = vid.videoWidth, H = vid.videoHeight, k = 448 / 
 // 远处的路人不算主角，要占到画面三成以上
 const isMain = (b, H, W) => ((b.hasFeet ? b.footY : b.hasHips ? b.hipY + b.torso * .8 : b.shoulderY + b.d * 4) - b.headTop) / H > (Math.abs(b.cx / W - .5) < .28 ? .2 : .3);
 let loopId = 0;
+// 人在画面里很小时，整张图认不出来：放大她那一块再认
+const pic = document.createElement('canvas');
+function find(W, H, tick) {
+  const mid = m => [(m[11].x + m[12].x + m[23].x + m[24].x) / 4, (m[11].y + m[12].y + m[23].y + m[24].y) / 4], sub = ([cx, cy]) => {
+    const q = .6, x = Math.max(0, Math.min(1 - q, cx - q / 2)), y = Math.max(0, Math.min(1 - q, cy - q * .46)), k = 448 / (q * Math.max(W, H)); pic.width = Math.round(W * q * k); pic.height = Math.round(H * q * k); pic.getContext('2d', { willReadFrequently: true }).drawImage(vid, x * W, y * H, q * W, q * H, 0, 0, pic.width, pic.height);
+    const r = see(pic); return r ? r.map(p => ({ x: x + p.x * q, y: y + p.y * q, z: p.z, visibility: p.visibility })) : null; };
+  if (S.nr && tick % 30) { const r = sub(S.nr); if (r) { const t = Math.max(r[27].y, r[28].y) - r[0].y; S.nr = t > .54 ? null : mid(r); return r; } S.nr = null; }
+  const r = see(small); if (r) { S.miss = 0; return r; }
+  if (cfg.who === 'land' || S.subj || (S.miss = (S.miss || 0) + 1) < 2 || S.miss % 2) return null; const r2 = sub(S.body ? [S.body.cx / W, S.body.hipY / H] : [.5, S.miss % 4 ? .56 : .44]); if (r2) S.nr = mid(r2); return r2;
+}
 async function loop() {
   const me = ++loopId; let tick = 0, light = {}; draw(me);
   while (running && me === loopId) {
     const t0 = performance.now(), W = vid.videoWidth, H = vid.videoHeight; if (!W || S.busy || document.hidden) { await sleep(80); continue; }
     tick++; let lm = null, b = null, pose = cfg.who === 'land' && !S.spec ? false : S.subj ? false : S.kind !== 'scene' || S.phase === 'look' || S.phase === 'lock' || S.seen ? true : tick % 4 === 0;
-    if (pose && see) { grabSmall(); try { lm = see(small); S.err = 0; } catch (e) { if (!(S.err = (S.err || 0) + 1) || S.err === 6) console.error(e); rescue(e); } b = lm ? readBody(lm, W, H) : null; if (b && S.seat) b.hasFeet = b.feetIn; if (b && !S.spec && !isMain(b, H, W)) b = lm = null; S.looked = (S.looked || 0) + 1; S.seen = b ? Math.min(6, (S.seen || 0) + 1) : Math.max(0, (S.seen || 0) - 1); if (b) S.body = b; else if (!S.seen) S.body = null; if (b && tick % 6 === 0) light = lightAt(small, b, W); }
+    if (pose && see) { grabSmall(); try { lm = find(W, H, tick); S.err = 0; } catch (e) { if (!(S.err = (S.err || 0) + 1) || S.err === 6) console.error(e); rescue(e); } b = lm ? readBody(lm, W, H) : null; if (b && S.seat && S.shot === 'full') b.hasFeet = b.feetIn; if (b && !S.spec && !isMain(b, H, W)) b = lm = null; S.looked = (S.looked || 0) + 1; S.seen = b ? Math.min(6, (S.seen || 0) + 1) : Math.max(0, (S.seen || 0) - 1); if (b) S.body = b; else if (!S.seen) S.body = null; if (b && tick % 6 === 0) light = lightAt(small, b, W); }
     const now = performance.now(), dt = Math.min(360, now - (S.t || now)); S.t = now;
     if (S.intro && now > S.intro && !talking()) { S.intro = 0; $('guide').classList.remove('intro'); $('say').hidden = true; }
-    if (ios && tick % 6 === 0 && S.phase !== 'lock') expose(b && S.kind !== 'scene' ? light.face ?? .5 : S.seen ? .5 : null); // 脸黑就先让相机多进光
-    S.ev = light.face && S.kind !== 'scene' ? Math.max(.6, Math.min(1, Math.log(faceGoal(light.face)) / Math.log(Math.max(.08, Math.min(.9, light.face))))) : 1; // 取景里也把脸提亮，看到的就是拍到的
+    if (ios && tick % 6 === 0 && S.phase !== 'lock') expose(S.spec?.d.sil ? null : b && S.kind !== 'scene' ? light.face ?? .5 : S.seen ? .5 : null); // 脸黑就先让相机多进光
+    S.ev = light.face && S.kind !== 'scene' && !S.spec?.d.sil ? Math.max(.6, Math.min(1, Math.log(faceGoal(light.face)) / Math.log(Math.max(.08, Math.min(.9, light.face))))) : 1; // 取景里也把脸提亮，看到的就是拍到的
     if (tick % 6 === 0) { if (S.spot) ; else if (S.kind === 'person' && b && S.phase !== 'rest') coach(b, W, H, S.T?._h); else if (S.kind !== 'person') $('far').hidden = true; }
     // 稳不稳
     if (lm && S.prev) { let mv = 0; for (const i of [0, 11, 12, 15, 16, 23, 24]) mv += Math.hypot(lm[i].x - S.prev[i].x, lm[i].y - S.prev[i].y); S.still = S.still * .6 + mv / (7 * Math.max(.04, b.d / H * 3)) * .4; } if (pose) S.prev = lm;
@@ -207,13 +224,16 @@ async function loop() {
     $('ring').style.strokeDashoffset = 232.5 * (1 - S.hold); await sleep(Math.max(12, (S.kind === 'scene' ? 55 : 85) - (performance.now() - t0)));
   }
 }
-// 离她多远、手机在她身上多高：人像摄影师会一直报
-const HIGH = { full: '腰', half: '胸口', close: '眼睛' };
+// 摄影师会一直报的四件事：放哪几格、离多远、手机多高、用几倍
+const HIGH = { knee: '膝盖', waist: '腰', chest: '胸口', eye: '眼睛', high: '头顶' };
 function coach(b, W, H, fh) {
-  const e = $('far'); if (!b || S.kind !== 'person' || S.busy) { e.hidden = true; return; } const z = zoomCap() ? S.zoom || 1 : 1, F = Math.max(W, H) * (mirror ? .72 : .75) * z, real = b.hasFeet && b.standing ? 1.55 / (b.footY - b.headTop) : b.hasHips ? .5 / Math.max(1, b.torso) : .068 / Math.max(1, b.d); // 身高、躯干、两眼距离各有一个大概数
-  const d = F * real, want = fh ? d * fh / H : d, n = v => v < 1 ? Math.max(.3, Math.round(v * 10) / 10) : Math.round(v * 2) / 2, near = Math.abs(want / d - 1) < .16, L = [`<b>${SHOTS[S.shot] || ''}${S.rs && S.shot !== 'close' ? ' · ' + STYLE[S.rs] : ''}</b>${S.why ? '\n' + S.why : ''}`];
-  L.push(near ? `<i>离她约 ${n(d)} 米 ✓</i>` : `离她 ${n(d)} 米 → 走到 ${n(want)} 米`);
-  if (!mirror) { const t = HIGH[S.shot] || '胸口'; if (tilt.on && W < H) { const y = H / 2 + F * Math.tan(tilt.up * Math.PI / 180), q = y < b.headTop ? '头顶' : y < b.chinY ? '眼睛' : y < b.shoulderY + b.torso * .6 ? '胸口' : y < b.hipY + b.torso * .3 ? '腰' : '膝盖'; L.push(q === t ? `<i>手机和她${t}一样高 ✓</i>` : `手机现在${q}高，放到${t}高`); } else L.push(`手机放到她${t}的高度`); }
+  const e = $('far'); if (!b || S.kind !== 'person' || S.busy) { e.hidden = true; return; } const cap = zoomCap(), z = cap ? S.zoom || 1 : 1, F = Math.max(W, H) * (mirror ? .72 : .75) * z, real = b.hasFeet && b.standing ? 1.55 / (b.footY - b.headTop) : b.hasHips ? .5 / Math.max(1, b.torso) : .068 / Math.max(1, b.d); // 身高、躯干、两眼距离各有一个大概数
+  const d = F * real, lens = S.spec ? LENS(S.spec) : 1; let want = fh ? d * fh / H : d; const n = v => v < 1 ? Math.max(.3, Math.round(v * 10) / 10) : Math.round(v * 2) / 2, L = [`<b>${SHOTS[S.shot] || ''}${S.rs && S.shot !== 'close' ? ' · ' + STYLE[S.rs] : ''}</b>${S.why ? '\n' + S.why : ''}`];
+  const close = !mirror && cap && !S.spec && !b.tbl && S.shot !== 'full' && d < (S.shot === 'half' ? 1.5 : 1.05); if (close) want = S.shot === 'half' ? 2 : 1.5; // 离太近脸会变形：退远一点，软件自动放大
+  const near = Math.abs(want / d - 1) < .16 && !['back', 'fwd'].includes(S.cue), done = []; if (near) done.push(`离她约 ${n(d)} 米 ✓`); else if (close) L.push(`离她 ${n(d)} 米 → 退到 ${n(want)} 米，脸不变形`); else if (n(d) !== n(want)) L.push(`离她 ${n(d)} 米 → 走到 ${n(want)} 米`);
+  if (!mirror) { const t = S.spec ? HIGH[S.spec.cam] : b.tbl || b.seated || S.shot === 'close' ? '眼睛' : '胸口', ok = S.spec?.cam === 'high' ? ['头顶'] : t === '眼睛' ? ['眼睛', '胸口'] : t === '腰' ? ['腰', '膝盖'] : [t]; if (tilt.on && W < H) { const y = H / 2 + F * Math.tan(tilt.up * Math.PI / 180), q = y < b.headTop ? '头顶' : y < b.chinY ? '眼睛' : y < b.shoulderY + b.torso * .75 ? '胸口' : y < b.hipY + b.torso * .3 ? '腰' : '膝盖'; if (ok.includes(q)) done.push(`手机高度 ✓`); else L.push(`手机现在${q}高，放到${t}高`); } else L.push(t === '头顶' ? '手机举过头，往下拍' : `手机放到她${t}的高度`); }
+  if (S.spec?.d.land && W < H) L.push('把手机横过来拿'); else if (cap && lens > 1 && Math.abs(z - lens) > .35 && z < lens) L.push(`放大到 ${lens} 倍`); else if (cap && Math.abs(z - 1) > .05) done.push(`${+z.toFixed(1)} 倍 ✓`);
+  if (done.length) L.push(`<i>${done.join(' · ')}</i>`);
   const h = L.join('\n'); if (e.raw !== h) e.innerHTML = e.raw = h; e.hidden = !!S.intro;
 }
 function guide(b, light, W, H, now, dt) {
@@ -223,23 +243,25 @@ function guide(b, light, W, H, now, dt) {
     const r = S.track.step(vid), f = S.cands[S.ci], d = Math.hypot(r.x - S.pos.x, r.y - S.pos.y); steady = d < .012; S.pos = r; if (r.lost || Math.hypot(r.x, r.y) > .9) { S.cue = ''; return phase('look'); } if (S.seen > 1 && !S.subj && cfg.who !== 'land') return scan(); // 画面里有人：马上改成拍人，教姿势
     t = { x: f.x + r.x, y: f.y + r.y, w: f.w, h: f.h, name: f.name }; tol = .035;
   } else {
-    if (!b) { S.cue = 'none'; S.T = null; setCue(TEXT.none); S.hold = Math.max(0, S.hold - dt / 400); if (!S.seen && !S.spec && now - S.at > 2500) phase('look'); return; }
-    const j = judge(b, S.shot || 'half', AR(), W, H, light, S.rs ||= settle(b, S.shot || 'half', S.style)), f = j.ideal; ok = j.ok; t = { x: f.x / W, y: f.y / H, w: f.w / W, h: f.h / H, _h: f.h, name: SHOTS[S.shot] + (S.shot === 'close' ? '' : ' · ' + STYLE[S.rs]) }; soft = j.soft;
-    if (!soft && !S.soft.messyOff) { if ((S.tk = (S.tk || 0) + 1) % 9 === 1) { const k = small.width / W; S.mess = clutter(small, { d: b.d * k, eye: { x: b.eye.x * k, y: b.eye.y * k } }); } if (S.mess > .19) soft = 'messy'; } // 摄影师的顺序：先光、再背景、再机位、再姿势
+    if (!b) { S.cue = 'none'; S.T = null; setCue(TEXT.none); S.hold = Math.max(0, S.hold - dt / 400); if (!S.seen && !S.spec && now - S.at > 2500) { if (S.az) { S.az = false; zoomTo(1); } phase('look'); } return; }
+    const j = judge(b, S.shot || 'half', AR(), W, H, light, S.rs ||= settle(b, S.shot || 'half', S.style)), f = j.ideal; ok = j.ok; t = { x: f.x / W, y: f.y / H, w: f.w / W, h: f.h / H, _h: f.h, name: SHOTS[S.shot] + (S.shot === 'close' ? '' : ' · ' + STYLE[S.rs]) }; soft = S.spec?.d.sil && ['dark', 'bright'].includes(j.soft) ? null : j.soft; if (S.spec && ['knee', 'waist', 'high'].includes(S.spec.cam) && soft === 'low') soft = null; if (S.spec?.d.swap || S.spec?.d.prop === 'petals') S.soft.messyOff = true;
+    if (!soft && !S.soft.messyOff) { if ((S.tk = (S.tk || 0) + 1) % 9 === 1) { const k = small.width / W; S.mess = clutter(small, { d: b.d * k, eye: { x: b.eye.x * k, y: b.eye.y * k } }); } if (S.mess > .19) soft = 'messy'; }
+    if (!mirror && !b.tbl && !S.soft.lineOff && S.shot !== 'close' && (S.tl = (S.tl || 0) + 1) % 14 === 5) { let hz = null; try { hz = findSpot(small, b, S.shot, W, H, { aspect: AR(), move: false })?.dbg.hz; } catch { } const k = hz == null ? -1 : (hz * H - b.headTop) / (b.chinY - b.headTop); S.line = k > .08 && k < 1.15 ? (S.line || 0) + 1 : 0; } if (!soft && S.line > 1) soft = 'line'; // 水面线、天际线穿过头，最伤照片 // 摄影师的顺序：先光、再背景、再机位、再姿势
     if (!soft && !mirror && b.square > .82 && S.shot !== 'close' && ['hip', 'lean', 'farlook'].includes((S.spec || S.free)?.pose)) soft = 'turn'; if (!j.ok && ['fwd', 'back', 'down'].includes(j.cue) && (j.cue !== 'down' || !b.hasFeet)) cue = j.cue;
-    if (cue === 'back' && !S.spec && (S.shot !== 'full' || b.hasFeet)) { const a = S.soft.back ||= now; if (now - a > 4500) cue = null; }
-    if (cue === 'fwd') { if (autoZoom(.8 / t.h)) cue = null; else if (!S.spec) { const a = S.soft.fwd ||= now; if (now - a > 4500) cue = null; } } steady = S.pose?.move ? true : S.still < .18; S.crop = j.crop && relax(j.crop, W, H, KEEP, b); tol = t.h < .9 ? .085 : .055;
+    if (cue === 'back' && autoZoom(Math.max(.5, Math.min(.88, .95 / t.h)), now)) cue = null; if (cue === 'back' && !S.spec && (S.shot !== 'full' || b.hasFeet)) { const a = S.soft.back ||= now; if (now - a > 4500) cue = null; }
+    if (cue === 'fwd' ? autoZoom(.86 / t.h, now) : !cue && S.shot !== 'full' && t.h < .8 && S.phase === 'guide' && autoZoom(.9 / t.h, now)) cue = null; if (cue === 'fwd' && !S.spec) { const a = S.soft.fwd ||= now; if (now - a > 4500) cue = null; } steady = S.pose?.move ? true : S.still < .18; S.crop = j.crop && relax(j.crop, W, H, KEEPS(), b, true); tol = t.h < .9 ? .085 : .055;
   }
   S.gt ||= now; const lax = 1 + Math.min(1.4, Math.max(0, now - S.gt - 5000) / 5000); tol = Math.min(.12, tol * lax); if (lax > 1.5) steady = steady || S.still < .4; // 手总会抖：等久了就放宽，差一点由裁切补上
+  if (S.spec?.d.land && W < H && lax < 2) { S.T = null; S.hold = 0; S.cue = 'land'; return setCue('把手机横过来拿'); }
   S.T = t; const dx = t.x + t.w / 2 - .5, dy = t.y + t.h / 2 - .5, mir = mirror ? -1 : 1, lim = S.phase === 'lock' ? Math.min(.16, tol * 1.9) : tol; S.dx = dx; S.dy = dy;
   if (!cue && (Math.abs(dx) > lim || Math.abs(dy) > lim)) cue = Math.abs(dx) * W > Math.abs(dy) * H ? (dx * mir < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
-  if (!cue && b && S.kind !== 'scene' && !mirror) { if (S.shot === 'full' && b.footY > H * .97) cue = 'down'; else if (b.headTop < H * .012) cue = 'up'; if (cue && lax >= 2.3 && S.shot !== 'full') cue = null; }
+  if (!cue && b && S.kind !== 'scene' && !mirror) { if (S.shot === 'full' && b.footY > H * .992) cue = 'down'; else if (b.headTop < H * .012) cue = 'up'; if (cue && lax >= 2.3 && S.shot !== 'full') cue = null; }
   if (!cue && b && S.kind !== 'scene') { const c = cutSide(b, mirror ? 'close' : S.shot, W); if (c && !(Math.sign(dx) === -c && Math.abs(dx) > .03)) cue = c * mir < 0 ? 'left' : 'right'; } // 半个身子出画，绝不拍 // 再放宽也不能切脚、切头顶
   if (S.sk && now - S.skT < 2600) soft = S.sk; else if (soft && !(S.soft[soft] && now - S.soft[soft] >= 5000)) { S.sk = soft; S.skT = now; } else S.sk = null; // 一条提醒至少说完再换下一条
   if (!cue && soft) { const a = S.soft[soft] ||= now; if (now - a < 5000) cue = soft; } // 同一条柔性提醒最多提 5 秒
   if (cue !== S.cue) { S.cand = cue === S.candKey ? S.cand : now; S.candKey = cue; if (now - S.cand > (cue ? 260 : 60)) S.cue = cue; } else S.candKey = null;
   const good = !cue && now > S.wait && !(S.phase === 'guide' && (S.spec || S.free) && talking()); S.hold = Math.max(0, Math.min(1, S.hold + (good && steady ? dt / (lax > 1.6 ? 420 : 650) : -dt / 350)));
-  if (S.phase === 'guide') { setCue(cue ? (DIR[cue] ? '把圆点移进圆圈' : TEXT[cue]) : now < S.wait ? '对准了，等她摆好' : '对准了，拿稳', !cue); if (!cue && S.hold > .55 && good) { phase('lock'); if (ios) buzz('light'); if (cfg.clip && auto && !ios) { S.rec?.drop(); S.rec = new Clip(stream); } navigator.vibrate?.(25); say('locked'); } }
+  if (S.phase === 'guide') { setCue(cue ? (DIR[cue] ? S.kind === 'scene' ? '把圆点移进圆圈' : S.shot === 'close' ? mirror ? '把脸放进蓝色圆圈' : '把她的脸放进蓝色圆圈' : mirror ? '站进蓝色格子' : '把她放进蓝色格子' : TEXT[cue]) : now < S.wait ? '对准了，等她摆好' : '对准了，拿稳', !cue); if (!cue && S.hold > .55 && good) { phase('lock'); if (ios) buzz('light'); if (cfg.clip && auto && !ios) { S.rec?.drop(); S.rec = new Clip(stream); } navigator.vibrate?.(25); say('locked'); } }
   else { setCue(cue ? '偏了一点，慢慢移回来' : '构图完成', !cue); if (cue && S.hold < .2) { S.rec?.drop(); S.rec = null; return phase('guide'); } if (S.hold >= 1 && auto && now - S.at > 620) { S.hold = 0; shoot(); } }
 }
 /* 每一帧：画预览 + 引导 */
@@ -262,6 +284,7 @@ function paint(V) {
     if (f && Math.abs(xx - f[0]) > rx * 1.2) { const s = Math.sign(xx - f[0]), a = f[0] + s * 20 * u, z = xx - s * (rx + 10 * u), y = yy, j = (now / 30 % 14) * u; cx.strokeStyle = '#fff'; cx.lineWidth = 5 * u; cx.beginPath(); if ((z - a) * s > 8 * u) { cx.moveTo(a, y); cx.lineTo(z, y); } cx.moveTo(z - s * 11 * u, y - 9 * u); cx.lineTo(z + s * (j / 6), y); cx.lineTo(z - s * 11 * u, y + 9 * u); cx.stroke(); } return;
   }
   if (!S.T || (S.phase !== 'guide' && S.phase !== 'lock')) return; const t = S.T, D = S.D ||= { ...t }; for (const k of ['x', 'y', 'w', 'h']) { if (Math.abs(t[k] - D[k]) > .5) D[k] = t[k]; D[k] += (t[k] - D[k]) * .28; }
+  if (S.kind === 'person' && S.T._h) return cells(w, h, u, now, D, P);
   const lock = S.phase === 'lock', ok = !S.cue, [X, Y] = P(D.x, D.y), [X2, Y2] = P(D.x + D.w, D.y + D.h), hot = '#ff8363', col = ok ? hot : '#fff', c0 = [w / 2, h / 2], c1 = lock ? c0 : P(D.x + D.w / 2, D.y + D.h / 2), R = 27 * u, pad = 30 * u, cl = [Math.min(w - pad, Math.max(pad, c1[0])), Math.min(h - pad, Math.max(pad, c1[1]))], dist = Math.hypot(cl[0] - c0[0], cl[1] - c0[1]);
   if (!lock) { // 推荐的取景框
     cx.fillStyle = 'rgba(13,6,14,.3)'; cx.beginPath(); cx.rect(0, 0, w, h); cx.rect(X, Y, X2 - X, Y2 - Y); cx.fill('evenodd'); cx.strokeStyle = col; cx.lineWidth = 3.5 * u; cx.lineCap = cx.lineJoin = 'round'; const g = 24 * u, e = 2 * u, x0 = Math.max(e, X), y0 = Math.max(e, Y), x1 = Math.min(w - e, X2), y1 = Math.min(h - e, Y2); cx.beginPath(); for (const [a, b, p, q] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) { cx.moveTo(a + g * p, b); cx.lineTo(a, b); cx.lineTo(a, b + g * q); } cx.stroke();
@@ -272,6 +295,31 @@ function paint(V) {
   if (!['fwd', 'back'].includes(S.cue) || lock) { const r = (ok ? 13 : 11 + Math.sin(now / 170) * 1.5) * u; cx.fillStyle = hot; cx.beginPath(); cx.arc(cl[0], cl[1], r, 0, 7); cx.fill(); cx.lineWidth = 2.5 * u; cx.strokeStyle = '#fff'; cx.stroke(); }
   if (!lock && S.T.name && $('far').hidden) { cx.font = `600 ${13 * u}px system-ui,-apple-system,"PingFang SC",sans-serif`; const nm = T(S.T.name), q = cx.measureText(nm).width + 16 * u, lx = $('guide').hidden ? Math.max(6 * u, Math.min(w - q - 6 * u, X + 8 * u)) : w - q - 8 * u, ly = Math.max(6 * u, Math.min(h - 30 * u, Y + 8 * u)); cx.save(); if (mirror) { cx.translate(w, 0); cx.scale(-1, 1); } cx.fillStyle = 'rgba(23,11,24,.72)'; cx.beginPath(); (cx.roundRect ? cx.roundRect : cx.rect).call(cx, mirror ? w - lx - q : lx, ly, q, 23 * u, 11 * u); cx.fill(); cx.fillStyle = '#fff'; cx.textBaseline = 'middle'; cx.fillText(nm, (mirror ? w - lx - q : lx) + 8 * u, ly + 12 * u); cx.restore(); }
 }
+// 蓝色格子：把她放进去就对了。对准变绿，外框走满一圈就拍
+function tag(t, x, y, u, w, bg = 'rgba(23,11,24,.72)', mid) { // 前置镜头画面是反的，字要翻回来
+  cx.font = `600 ${13 * u}px system-ui,-apple-system,"PingFang SC",sans-serif`; const q = cx.measureText(t).width + 16 * u; x = Math.max(6 * u, Math.min(w - q - 6 * u, mid ? x - q / 2 : x)); cx.save(); if (mirror) { cx.translate(w, 0); cx.scale(-1, 1); x = w - x - q; }
+  cx.fillStyle = bg; cx.beginPath(); (cx.roundRect ? cx.roundRect : cx.rect).call(cx, x, y, q, 23 * u, 11 * u); cx.fill(); cx.fillStyle = '#fff'; cx.textBaseline = 'middle'; cx.fillText(t, x + 8 * u, y + 12 * u); cx.restore();
+}
+function cells(w, h, u, now, D, P) {
+  const lock = S.phase === 'lock', ok = !S.cue, move = DIR[S.cue], k = Math.max(KEEPS(), Math.min(1, D.h)) / D.h, k2 = Math.min(k, 1 / Math.max(.01, D.w)), fw = D.w * k2, fh = D.h * k2, c = P(.5, .5), [x0, y0] = P(.5 - fw / 2, .5 - fh / 2), [x1, y1] = P(.5 + fw / 2, .5 + fh / 2), W = x1 - x0, H = y1 - y0, col = ok ? '#43d17c' : '#3f86ff', rgb = ok ? '67,209,124' : '63,134,255', b = S.body, st = S.rs || 'center';
+  if (!lock) { cx.fillStyle = 'rgba(13,6,14,.28)'; cx.beginPath(); cx.rect(0, 0, w, h); cx.rect(x0, y0, W, H); cx.fill('evenodd'); cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = 1.5 * u; cx.beginPath(); for (const t of [1 / 3, 2 / 3]) { cx.moveTo(x0 + W * t, y0); cx.lineTo(x0 + W * t, y1); cx.moveTo(x0, y0 + H * t); cx.lineTo(x1, y0 + H * t); } cx.stroke(); }
+  let bx, by, bw, bh; const pulse = .24 + (ok ? .04 : .07 * Math.sin(now / 260)), ring = (p, path) => { if (S.hold > .02) { cx.lineWidth = 6 * u; cx.strokeStyle = '#ff8363'; cx.setLineDash([p * S.hold, p * 2]); cx.beginPath(); path(); cx.stroke(); cx.setLineDash([]); } };
+  cx.lineJoin = cx.lineCap = 'round';
+  if (S.shot === 'close') { // 特写：脸放进椭圆
+    const V = vid.videoWidth, Z = vid.videoHeight, top = b ? (b.headTop / Z - D.y) / D.h : .14, bot = b ? (b.chinY / Z - D.y) / D.h : .6, ex = c[0] + (b ? ((b.eye.x / V - D.x) / D.w - .5) * W : 0), ry = Math.max(20 * u, (bot - top) * H * .55), ey = y0 + (top + bot) / 2 * H, rx = ry * .76, path = () => cx.ellipse(ex, ey, rx, ry, 0, -Math.PI / 2, Math.PI * 1.5);
+    cx.fillStyle = `rgba(${rgb},${lock ? .06 : pulse * .7})`; cx.strokeStyle = col; cx.lineWidth = 3.5 * u; cx.beginPath(); path(); cx.fill(); cx.stroke(); ring(Math.PI * (rx + ry), path); bx = ex - rx; by = ey - ry; bw = rx * 2; bh = ry * 2;
+  } else {
+    const g = CELL[st] || CELL.center, i = 2 * u; bx = x0 + g[0] * W / 3 + i; by = y0 + g[2] * H / 3 + i; bw = (g[1] - g[0] + 1) * W / 3 - 2 * i; bh = (g[3] - g[2] + 1) * H / 3 - 2 * i; const rr = () => (cx.roundRect ? cx.roundRect : cx.rect).call(cx, bx, by, bw, bh, 9 * u);
+    cx.fillStyle = `rgba(${rgb},${lock ? .07 : pulse})`; cx.strokeStyle = col; cx.lineWidth = 3 * u; cx.beginPath(); rr(); cx.fill(); cx.stroke(); ring(2 * (bw + bh), rr);
+  }
+  if (lock) return;
+  const line = (y, t) => { cx.strokeStyle = ok ? col : '#ffd66b'; cx.lineWidth = 3 * u; cx.setLineDash([10 * u, 7 * u]); cx.beginPath(); cx.moveTo(x0 + 8 * u, y); cx.lineTo(x1 - 8 * u, y); cx.stroke(); cx.setLineDash([]); tag(T(t), x0 + 10 * u, y - 27 * u, u, w); };
+  if (S.shot === 'full' && !['fwd', 'back'].includes(S.cue)) line(Math.min(h - 4 * u, y0 + H * (b?.seated ? .94 : .965)), mirror ? '脚贴这条线' : '她的脚贴这条线'); else if (S.shot === 'half' && /^(center|third)/.test(st) && !['fwd', 'back'].includes(S.cue)) line(y0 + H / 3, mirror ? '额头对这条线' : '她的额头对这条线'); else if (S.shot === 'half' && st.startsWith('table')) tag(T('菜放在这一排'), x0 + W / 2, y0 + H * 5 / 6 - 12 * u, u, w, 'rgba(23,11,24,.6)', 1);
+  if (move && b) { // 她现在在哪，要往格子里去：箭头从她指向格子
+    const tx = bx + bw / 2, ty = by + bh / 2, [dx, dy] = [(D.x + D.w / 2 - .5) / (fw || 1) * W, (D.y + D.h / 2 - .5) / (fh || 1) * H], sx = Math.max(18 * u, Math.min(w - 18 * u, tx + dx)), sy = Math.max(18 * u, Math.min(h - 18 * u, ty + dy)), L = Math.hypot(tx - sx, ty - sy);
+    if (L > 20 * u) { const a = Math.atan2(ty - sy, tx - sx), q = 5 * u * Math.sin(now / 170), ex = tx - Math.cos(a) * q, ey = ty - Math.sin(a) * q; for (const [cl, lw] of [['rgba(0,0,0,.35)', 9], ['#fff', 5.5]]) { cx.strokeStyle = cl; cx.lineWidth = lw * u; cx.beginPath(); cx.moveTo(sx, sy); cx.lineTo(ex, ey); cx.moveTo(ex - Math.cos(a - .6) * 17 * u, ey - Math.sin(a - .6) * 17 * u); cx.lineTo(ex, ey); cx.lineTo(ex - Math.cos(a + .6) * 17 * u, ey - Math.sin(a + .6) * 17 * u); cx.stroke(); } cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(sx, sy, 7 * u, 0, 7); cx.fill(); }
+  }
+}
 /* 色调条：取景时直接换 */
 function filmUI() {
   const rec = S.rank || [], e = $('films'), on = S.look || S.auto || 'pro'; e.innerHTML = ''; const add = (k, star) => { const b = document.createElement('button'); b.textContent = (star ? '✦ ' : '') + LOOKS[k].name; b.dataset.k = k; b.setAttribute('aria-pressed', on === k && (!!star || !rec.includes(on))); b.onclick = () => { S.look = k; for (const q of e.querySelectorAll('button')) q.setAttribute('aria-pressed', q === b); }; e.append(b); };
@@ -280,8 +328,11 @@ function filmUI() {
 /* 变焦：手机支持就用真的，不支持就不显示 */
 const zoomCap = () => { try { const z = stream?.getVideoTracks()[0]?.getCapabilities?.().zoom; return z?.max > 1.4 && facing !== 'user' ? z : null; } catch { return null; } };
 async function zoomTo(n) { const z = zoomCap(); S.zoom = n; for (const b of $('zooms').children) b.setAttribute('aria-pressed', Math.abs(+b.dataset.z - n) < .26); if (!z) return; try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ zoom: Math.max(z.min, Math.min(z.max, Math.max(1, z.min) * n)) }] }); } catch { } }
-function zoomUI() { const z = zoomCap(); $('zooms').innerHTML = ''; $('zooms').hidden = !z; if (z) for (const n of (ios ? [.5, 1, 2, 3, 5] : [1, 2, 3]).filter(n => n <= z.max && (n >= 1 || z.min <= n))) { const b = document.createElement('button'); b.textContent = n + 'x'; b.dataset.z = n; b.onclick = () => { zoomTo(n); if (S.kind === 'scene') phase('look'); }; $('zooms').append(b); } }
-function autoZoom(k) { const z = zoomCap(); if (!z || S.spec) return false; const n = Math.min(3, z.max, (S.zoom || 1) * Math.min(1.5, k)); if (n < (S.zoom || 1) * 1.12) return false; const now = performance.now(); if (now - (S.zAt || 0) > 900) { S.zAt = now; zoomTo(+n.toFixed(1)); } return true; }
+function zoomUI() { const z = zoomCap(); $('zooms').innerHTML = ''; $('zooms').hidden = !z; if (z) for (const n of (ios ? [.5, 1, 2, 3, 5] : [.5, 1, 2, 3]).filter(n => n <= z.max && (n >= 1 || z.min <= n))) { const b = document.createElement('button'); b.textContent = n + 'x'; b.dataset.z = n; b.onclick = () => { zoomTo(n); if (S.kind === 'scene') phase('look'); }; $('zooms').append(b); } }
+function autoZoom(k, now = performance.now()) { // 人小了就放大，人大了先缩回来，实在不行才叫他走
+  const z = zoomCap(), at = S.zoom || 1, lens = S.spec ? LENS(S.spec) : 1; if (!z || (S.spec && now - S.at < 2500)) return false; const lo = S.spec ? Math.min(at, lens < 1 ? lens : Math.max(1, lens * .6)) : Math.min(1, at), n = Math.max(lo, Math.min(Math.max(3, lens * 1.4), z.max, at * Math.min(1.5, k)));
+  if (Math.abs(n / at - 1) < .1) return false; if (now - (S.zAt || 0) > 900) { S.zAt = now; S.az = true; zoomTo(+n.toFixed(1)); } return true;
+}
 
 const KEEP = .74, flip = c => { if (!mirror) return c; const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const x = o.getContext('2d'); x.translate(o.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); c.width = 0; return o; };
 const grabFrame = () => { const W = vid.videoWidth, H = vid.videoHeight, k = Math.min(1, 2560 / Math.max(W, H)); return flip(clone(vid, W * k, H * k)); };
@@ -313,13 +364,13 @@ async function shoot() {
   if (rect && hds.length) { const v = vid.videoWidth / vid.videoHeight, p = hds[0].width / hds[0].height, fx = Math.min(1, v / p), fy = Math.min(1, p / v); rect = { x: .5 + (rect.x - .5) * fx, y: .5 + (rect.y - .5) * fy, w: rect.w * fx, h: rect.h * fy }; }
   if (ses.spec) {
     running = false; say('ok' + (1 + Math.floor(Math.random() * 3))); await sleep(60);
-    try { const src = pick(), it = await develop(src, { shot, keep: ses.seat ? .95 : KEEP, look, px: ses.size, aspect: AR(), mov: movP, flip: flipd, cam: true }); openView(it); review(src); }
+    try { const src = pick(), it = await develop(src, { shot, style: ses.rs || ses.spec.st, lv: true, swap: ses.spec.d.swap, sil: ses.spec.d.sil, keep: ses.seat && shot === 'full' && !ses.body?.seated ? .95 : KEEPS(), look, px: ses.size, aspect: AR(), mov: movP, flip: flipd, cam: true }); openView(it); review(src); }
     catch (e) { console.error(e); if (rescue(e)) return; ses.busy = false; running = true; setCue('这张没修好，再拍一张'); ses.wait = performance.now() + 2500; ses.hold = 0; phase('look'); loop(); return; }
     clean(); ses.busy = false; return;
   }
     ses.n++; say('ok' + (1 + ses.n % 3)); await sleep(60); let note = '';
   try {
-    const src = pick(), it = await develop(src, { shot: person ? shot : 'auto', style: person ? ses.rs : null, keep: KEEP, rect, look, px: ses.size, aspect: AR(), mov: movP, flip: flipd, cam: true }); if (person) { const r = critique(src, lab, ses.free, null); note = r.fix ? (r.ok ? '不错。再好一点：' : '') + r.fix.replace('，或者先点一下她的脸再拍', '') : '这张很好！换个姿势再来'; } clean();
+    const src = pick(), it = await develop(src, { shot: person ? shot : 'auto', style: person ? ses.rs : null, lv: person, keep: person ? KEEPS() : KEEP, rect, look, px: ses.size, aspect: AR(), mov: movP, flip: flipd, cam: true }); if (person) { const r = critique(src, lab, ses.free, null); note = r.fix ? (r.ok ? '不错。再好一点：' : '') + r.fix.replace('，或者先点一下她的脸再拍', '') : '这张很好！换个姿势再来'; } clean();
     if (running) { $('pop').src = it.url; $('pop').hidden = false; clearTimeout(ses.pt); ses.pt = setTimeout(() => { $('pop').hidden = true; }, 2600); if (note) { $('say').innerHTML = '<b>点评：</b>'; $('say').append(mirror ? selfie(note) : note); $('say').hidden = false; } }
     if (person) { ses.poseN[ses.shot] = (ses.poseN[ses.shot] ?? 0) + 1; if (ses.n % 3 === 0 && ses.opts?.length > 1) ses.shot = ses.opts[(ses.opts.indexOf(ses.shot) + 1) % ses.opts.length]; } // 下一个姿势、每三张换一种景别
   } catch (e) { console.error(e); if (rescue(e)) return; setCue('这张没修好，再拍一张'); }
@@ -330,15 +381,16 @@ async function shoot() {
 let items = [], cur = null, cache = null; const toBlob = (c, q = .93) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
 const db = new Promise(r => { try { const q = indexedDB.open('chupian', 1); q.onupgradeneeded = () => q.result.createObjectStore('s', { keyPath: 'id' }); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
 const dbDo = async (m, f) => { const d = await db; if (!d) return; try { return await new Promise((r, j) => { const q = f(d.transaction('s', m).objectStore('s')); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); }); } catch { } };
-const keep = it => dbDo('readwrite', s => s.put({ id: it.id, src: it.src, out: it.out, set: it.set, aspect: it.aspect || 0, op: it.op || 0, mov: it.mov || null, shot: it.shot, keep: it.keep || 0, rect: it.rect || null, style: it.style || null, px: it.px || 0, saved: !!it.saved, ...(it.nid ? { nid: it.nid, live: !!it.live, flip: !!it.flip, movFlip: !!it.flip, part: it.part || null } : {}) }));
+const keep = it => dbDo('readwrite', s => s.put({ id: it.id, src: it.src, out: it.out, set: it.set, aspect: it.aspect || 0, op: it.op || 0, mov: it.mov || null, shot: it.shot, keep: it.keep || 0, rect: it.rect || null, style: it.style || null, lv: !!it.lv, px: it.px || 0, saved: !!it.saved, ...(it.nid ? { nid: it.nid, live: !!it.live, flip: !!it.flip, movFlip: !!it.flip, part: it.part || null } : {}) }));
 const prefs = () => ({ ...DEF, ...store.get('prefs3', {}) });
 let BIG = store.get('big', 2800); try { if (sessionStorage.getItem('cp_dev') === '1') { BIG = 2000; store.set('big', BIG); sessionStorage.removeItem('cp_dev'); } } catch { } if (BIG === 2000 && cfg.size === 'hd') { cfg.size = 'std'; BIG = 2800; store.set('big', BIG); saveCfg(); } const OUT = () => cfg.size === 'hd' ? ios ? 4032 : 3600 : BIG, SRC = () => cfg.size === 'hd' ? ios ? 4600 : 4032 : 3600; const mark = v => { try { v ? sessionStorage.setItem('cp_dev', '1') : sessionStorage.removeItem('cp_dev'); } catch { } }; // 上次修图时手机内存不够，这次做小一点
 const lookOf = (set, p) => LOOKS[set.look] ? set.look : rankOf(p)[0];
 function paint1(p, set, key, H) { const q = stage(lab, p, set, H); try { return Array.isArray(key) ? key.map(k => paintLook(q, k, set)) : paintLook(q, key, set); } finally { q.free(); } }
 async function develop(src, extra = {}) {
   await Promise.race([ai.matteReady, sleep(25000)]);
-  mark(1); const set = prefs(), p = await lab.prepare(src, { max: OUT(), lim: SRC(), shot: extra.shot || 'auto', slim: set.slim, eye: set.eye, nose: set.nose, chin: set.chin, aspect: extra.aspect || 3 / 4, legs: set.legs, crop: extra.crop !== false, keep: extra.keep || 0, rect: extra.rect, style: extra.style || 'auto' });
-  if (LOOKS[extra.look]) set.look = extra.look; const c = paint1(p, set, lookOf(set, p), OUT()), it = { id: Date.now() + Math.random(), src: await toBlob(src, .94), out: await toBlob(c, .95), set, shot: extra.shot || 'auto', keep: extra.keep || 0, rect: extra.rect || null, style: extra.style || null, px: extra.px || src.width * src.height, autoKey: rankOf(p)[0], rank: rankOf(p) };
+  mark(1); const set = prefs(), p = await lab.prepare(src, { max: OUT(), lim: SRC(), shot: extra.shot || 'auto', slim: set.slim, eye: set.eye, nose: set.nose, chin: set.chin, aspect: extra.aspect || 3 / 4, legs: set.legs, crop: extra.crop !== false, keep: extra.keep || 0, rect: extra.rect, style: extra.style || 'auto', live: !!extra.lv });
+  if (extra.swap) set.swap = 1; if (extra.sil) set.sil = 1;
+  if (LOOKS[extra.look]) set.look = extra.look; const c = paint1(p, set, lookOf(set, p), OUT()), it = { id: Date.now() + Math.random(), src: await toBlob(src, .94), out: await toBlob(c, .95), set, shot: extra.shot || 'auto', keep: extra.keep || 0, rect: extra.rect || null, style: extra.style || null, lv: !!extra.lv, px: extra.px || src.width * src.height, autoKey: rankOf(p)[0], rank: rankOf(p) };
   it.url = URL.createObjectURL(it.out); it.op = c.width * c.height; c.width = 0; items.push(it); if (items.length > 60) { const o = items.shift(); URL.revokeObjectURL(o.url); dbDo('readwrite', s => s.delete(o.id)); }
   it.aspect = extra.aspect || 0; if (src.nid) { it.nid = src.nid; it.live = !!src.live; it.flip = it.movFlip = !!extra.flip; it.part = p.part; } mark(0); keep(it); cache = { it, p }; badge(); if (ios && extra.cam && cfg.auto) autoSave(it); extra.mov?.then(m => { if (m && items.includes(it)) { it.mov = m; keep(it); if (cur === it && !$('view').hidden) viewUI(); } }); return it;
 }
@@ -350,10 +402,10 @@ function samples(it, want) {
 }
 const redo = async it => {
   const c = it.set.cut || 'auto', [s1, st] = c.split(':'), own = SHOTS[s1], hand = c[0] === '#', rect = c[0] === '@' || hand ? (([x, y, w, h]) => ({ x, y, w, h }))(c.slice(1).split(',').map(Number)) : c === 'auto' ? it.rect : null; let im = await load(it.src); if (it.set.rot || it.set.ang) im = turned(im, it.set.rot || 0, it.set.ang || 0);
-  return lab.prepare(im, { max: OUT(), lim: SRC(), shot: own ? s1 : it.shot, style: own ? st || 'auto' : it.style || 'auto', aspect: it.aspect || 3 / 4, slim: it.set.slim, eye: it.set.eye ?? it.set.slim, nose: it.set.nose || 0, chin: it.set.chin || 0, legs: it.set.legs, keep: own ? 0 : it.keep || 0, crop: c !== 'whole', rect, manual: hand, straighten: !hand && !it.set.ang });
+  return lab.prepare(im, { max: OUT(), lim: SRC(), shot: own ? s1 : it.shot, style: own ? st || 'auto' : it.style || 'auto', aspect: it.aspect || 3 / 4, slim: it.set.slim, eye: it.set.eye ?? it.set.slim, nose: it.set.nose || 0, chin: it.set.chin || 0, legs: it.set.legs, keep: own ? 0 : it.keep || 0, live: !!it.lv, crop: c !== 'whole', rect, manual: hand, straighten: !hand && !it.set.ang });
 };
 function cuts(it) { // 这张照片能怎么裁
-  if (!it || it.cuts) return; it.cuts = []; chain = chain.then(async () => { try { await ready; const im = await load(it.src), k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), c = clone(im, im.naturalWidth * k, im.naturalHeight * k), w = clone(c, c.width * 190 / c.height, 190).toDataURL('image/jpeg', .85); let fs = it.rect ? [] : lab.frames(im, it.aspect || 3 / 4).map(f => ({ ...f, n: f.s === 'close' ? '特写' : f.st === 'wide' ? '人小景大' : SHOTS[f.s] + (f.st === 'third' ? '三分' : '居中') })); if (it.rect || (!fs.length && !lab.hasPeople)) fs = compose(c, c.width, c.height).list.sort((a, b) => a.tier - b.tier).map(f => { const x = Math.max(0, f.x), y = Math.max(0, f.y), q = { x, y, w: Math.min(1, f.x + f.w) - x, h: Math.min(1, f.y + f.h) - y }; return { k: '@' + [q.x, q.y, q.w, q.h].map(v => v.toFixed(4)), n: f.name, url: (() => { const d = clone(c, 150, 190), g = d.getContext('2d'), z = Math.max(150 / (q.w * c.width), 190 / (q.h * c.height)); g.drawImage(c, q.x * c.width, q.y * c.height, q.w * c.width, q.h * c.height, (150 - q.w * c.width * z) / 2, (190 - q.h * c.height * z) / 2, q.w * c.width * z, q.h * c.height * z); return d.toDataURL('image/jpeg', .85); })() }; }); it.cuts = [...fs, { k: 'whole', n: '不裁切', url: w }, { k: 'raw', n: '原图底片', url: w }]; c.width = 0; } catch (e) { console.error(e); } if (cur === it && tab === 'cut') viewUI(); });
+  if (!it || it.cuts) return; it.cuts = []; chain = chain.then(async () => { try { await ready; const im = await load(it.src), k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), c = clone(im, im.naturalWidth * k, im.naturalHeight * k), w = clone(c, c.width * 190 / c.height, 190).toDataURL('image/jpeg', .85); let fs = it.rect ? [] : lab.frames(im, it.aspect || 3 / 4).map(f => ({ ...f, n: f.s === 'close' ? '特写' : SHOTS[f.s] + ' · ' + (STYLE[f.st] || STYLE.center) })); if (it.rect || (!fs.length && !lab.hasPeople)) fs = compose(c, c.width, c.height).list.sort((a, b) => a.tier - b.tier).map(f => { const x = Math.max(0, f.x), y = Math.max(0, f.y), q = { x, y, w: Math.min(1, f.x + f.w) - x, h: Math.min(1, f.y + f.h) - y }; return { k: '@' + [q.x, q.y, q.w, q.h].map(v => v.toFixed(4)), n: f.name, url: (() => { const d = clone(c, 150, 190), g = d.getContext('2d'), z = Math.max(150 / (q.w * c.width), 190 / (q.h * c.height)); g.drawImage(c, q.x * c.width, q.y * c.height, q.w * c.width, q.h * c.height, (150 - q.w * c.width * z) / 2, (190 - q.h * c.height * z) / 2, q.w * c.width * z, q.h * c.height * z); return d.toDataURL('image/jpeg', .85); })() }; }); it.cuts = [...fs, { k: 'whole', n: '不裁切', url: w }, { k: 'raw', n: '原图底片', url: w }]; c.width = 0; } catch (e) { console.error(e); } if (cur === it && tab === 'cut') viewUI(); });
 }
 function badge() { const s = $('thumb').querySelector('span'), l = items[items.length - 1]; s.hidden = !l; s.textContent = items.length; $('thumb').style.backgroundImage = l ? `url(${l.url})` : ''; }
 dbDo('readonly', s => s.getAll()).then(a => { if (!a?.length) return; items = [...a.map(x => ({ ...x, url: URL.createObjectURL(x.out) })), ...items]; badge(); const n = $('note'); n.textContent = '照片只在这台手机上处理，不会上传。'; const b = document.createElement('button'); b.textContent = `看之前拍的 ${a.length} 张`; b.style.cssText = 'display:block;text-decoration:underline;padding:0'; b.onclick = () => openView(items[items.length - 1]); n.after(b); });
@@ -452,15 +504,16 @@ function review(c, mm) { // 像摄影师一样看一眼：四项打勾，只说�
   const h = document.createElement('b'); h.textContent = r.fix ? (r.ok ? '可以了。再好一点：' : '再来一张：') : '这张很好，过！'; box.append(h, r.fix || (spec ? '去拍下一个镜头。' : '')); box.hidden = false; if (plan) { plan.pass = r.ok; if (r.ok) markDone(); } return r;
 }
 /* ---------- 摄影师带你拍 ---------- */
-let plan = null; const doneMap = store.get('done', {}), markDone = () => { doneMap[plan.k + plan.i] = Date.now(); store.set('done', doneMap); };
-const isDone = (k, i) => Date.now() - (doneMap[k + i] || 0) < 12 * 36e5; // 半天内拍过的打勾
-$('places').innerHTML = Object.entries(PLACES).filter(([, p]) => !p.hidden).map(([k, p]) => `<button data-k="${k}">${thumb(k)}<span>${p.name}</span></button>`).join('');
+let plan = null; const doneMap = store.get('done', {}), markDone = () => { doneMap[vidOf(plan.k, plan.i)] = Date.now(); store.set('done', doneMap); };
+const isDone = (k, i) => Date.now() - (doneMap[vidOf(k, i)] || 0) < 12 * 36e5; // 半天内拍过的打勾
+$('places').innerHTML = HOME.map(k => `<button data-k="${k}">${thumb(k)}<span>${PLACES[k].name}<small>${PLACES[k].shots.length}</small></span></button>`).join('');
 $('places').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; let i = PLACES[k].shots.findIndex((_, j) => !isDone(k, j)); openPlan(k, i < 0 ? 0 : i); };
 function openPlan(k, i) {
   if (stream) closeCam(); if (S) S.spec = null; plan = { k, i }; const p = PLACES[k], q = p.shots[i]; show('plan'); $('plan').scrollTop = 0; $('pname').textContent = p.name; $('pt').textContent = q.title; $('smp').innerHTML = sample(k, i) + '<span>点开给她看</span>'; $('set').innerHTML = setup(k, i);
-  $('pl').innerHTML = [['拍', FRAME[q.shot]], ['手机', CAM[q.cam]], ['镜头', q.lens], ['距离', q.steps + ' 步'], ['光', LIGHT[q.light]]].map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
+  $('pl').innerHTML = [['拍', FRAME[q.shot]], ['手机', CAM[q.cam]], ['镜头', q.lens.replace('x', ' 倍')], ['距离', q.steps + ' 步'], ...(q.shot === 'close' ? [] : [['位置', STYLE[q.st]]]), ['光', LIGHT[q.light]]].map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
   $('why').textContent = q.why; $('her').textContent = q.her; $('you').textContent = q.you; $('sunT').textContent = i === 0 ? lightNow(k) : ''; $('sunT').hidden = i !== 0;
-  $('dots').innerHTML = p.shots.map((_, j) => `<button data-i="${j}" class="${isDone(k, j) ? 'ok' : ''}" aria-current="${j === i}" aria-label="第 ${j + 1} 个镜头">${isDone(k, j) ? '✓' : j + 1}</button>`).join('');
+  if ($('dots').dataset.k !== k) { $('dots').dataset.k = k; $('dots').innerHTML = p.shots.map((q, j) => `<button data-i="${j}" aria-label="第 ${j + 1} 个镜头">${sample(k, j, 1)}<b></b><span>${q.title}</span></button>`).join(''); }
+  [...$('dots').children].forEach((e, j) => { e.setAttribute('aria-current', j === i); e.classList.toggle('ok', isDone(k, j)); if (j === i) requestAnimationFrame(() => { $('dots').scrollLeft = e.offsetLeft - ($('dots').clientWidth - e.offsetWidth) / 2; }); });
 }
 function planUI() { const e = $('shotB'), alt = !live && easy; e.querySelector('span').textContent = live ? '开始拍' : alt ? '不登录，直接拍' : '拍这一张'; e.className = 'b big ' + (alt ? 'sec' : 'pri'); $('shoot').classList.toggle('alt', alt); $('ownB').hidden = !live; $('liveB').hidden = !alt; $('liveB').querySelector('span').textContent = '开始拍 · 实时引导'; } planUI();
 $('liveB').onclick = () => openCam({ spec: PLACES[plan.k].shots[plan.i] });
@@ -469,7 +522,7 @@ const again = () => { const spec = PLACES[plan.k].shots[plan.i]; if (stream && S
 const nextShot = () => openPlan(plan.k, (plan.i + 1) % PLACES[plan.k].shots.length);
 $('dots').onclick = e => { const b = e.target.closest('button'); if (b) openPlan(plan.k, +b.dataset.i); };
 $('planN').onclick = nextShot; $('planX').onclick = () => { plan = null; show('home'); };
-$('smp').onclick = () => { const q = PLACES[plan.k].shots[plan.i]; $('big').innerHTML = sample(plan.k, plan.i) + '<p></p>'; $('big').querySelector('p').textContent = q.her; $('big').hidden = false; say(plan.k + plan.i); }; $('big').onclick = () => { $('big').hidden = true; };
+$('smp').onclick = () => { const q = PLACES[plan.k].shots[plan.i]; $('big').innerHTML = sample(plan.k, plan.i) + '<p></p>'; $('big').querySelector('p').textContent = q.her; $('big').hidden = false; say(vidOf(plan.k, plan.i)); }; $('big').onclick = () => { $('big').hidden = true; };
 async function importFiles(fs, el = $('pickL'), shotBySys) {
   fs = [...fs]; if (!fs.length) return; warn(''); const old = el.querySelector('span').textContent; $('adv').hidden = true; let last, bad = 0;
   for (let i = 0; i < fs.length; i++) { el.querySelector('span').textContent = ai ? `正在修图 ${i + 1} / ${fs.length}` : '正在准备 AI，稍等…'; await ready; if (!ai) break; el.querySelector('span').textContent = ai.hq === undefined ? '第一次要多等一会儿…' : fs.length > 1 ? `正在出片 ${i + 1} / ${fs.length}` : '正在出片…'; await sleep(40); try { const im = await load(fs[i]), k = Math.min(1, SRC() / Math.max(im.naturalWidth, im.naturalHeight)), c = clone(im, im.naturalWidth * k, im.naturalHeight * k); last = await develop(c, { keep: .62 }); if (shotBySys) review(c, await focal(fs[i])); c.width = 0; } catch (e) { console.error(e); if (rescue(e)) return; bad++; } }
@@ -541,7 +594,7 @@ $('ov').onclick = e => { if (!$('sheet').hidden) { $('sheet').hidden = true; ret
 // 切到别的 App 再回来，相机可能已经被系统收走，重新打开
 let hid = 0; document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hid = performance.now(); return; } const t = stream?.getVideoTracks()[0];
-  if (t && (t.readyState === 'ended' || t.muted || (hid && performance.now() - hid > 1500))) startStream().then(() => { if (S) { if (S.spec) zoomTo(parseInt(S.spec.lens)); S.busy = false; S.wait = performance.now() + 1500; } layout(); }).catch(() => { closeCam(); show('home'); });
+  if (t && (t.readyState === 'ended' || t.muted || (hid && performance.now() - hid > 1500))) startStream().then(() => { if (S) { if (S.spec) zoomTo(LENS(S.spec)); S.busy = false; S.wait = performance.now() + 1500; } layout(); }).catch(() => { closeCam(); show('home'); });
 });
 // 安卓返回键：照片 → 相机 → 首页 → 退出
 window.__back = () => { if (!$('plan').hidden) { if (!$('big').hidden) $('big').hidden = true; else { plan = null; show('home'); } return true; } for (const k of ['crop', 'col', 'sheet']) if (!$(k).hidden) { $(k).hidden = true; return true; } if (!$('view').hidden) { leave(); return true; } if (!$('cam').hidden) { $('camX').click(); return true; } return false; };
