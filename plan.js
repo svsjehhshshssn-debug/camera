@@ -272,14 +272,26 @@ export const HOME = ['flower', 'sight', 'rail', 'sea', 'park', 'street', 'cafe',
 export const CAM = { knee: '膝盖高', waist: '腰高', chest: '胸口高', eye: '眼睛高', high: '举过头' }, FRAME = { full: '全身', half: '半身', close: '特写' };
 export const LIGHT = { back: '光在她背后', side: '光从侧面来', front: '光照着她的脸', window: '靠窗，光从侧面来' };
 
+/** 示意图里她站在哪、画多大 */
+function placed(q) {
+  const d = q.d, P = POSE[q.pose], sit = P.sit, fr = q.shot, st = q.st, wide = st.startsWith('wide'); let z, x = d.x ?? (fr === 'full' && sit ? 122 : 150), y;
+  if (fr === 'full') { if (sit) { z = P.low ? 1.46 : 1.3; y = P.low ? 304 : 302; } else { z = wide ? .84 : 1.03; y = 384 - 126 * z; } }
+  else if (st.startsWith('table')) { z = 1.66; y = { table: 86, tableL: 62, tableR: 62, tableT: 46 }[st] + 124 * z; }
+  else if (fr === 'half') { z = wide ? 1.5 : d.st ? 1.72 : 1.9; y = (wide ? 176 : d.st ? 112 : 108) + 124 * z; if (d.land) { z = 1.34; x = st === 'thirdL' ? 262 : st === 'thirdR' ? 138 : 200; y = 62 + 124 * z; } }
+  else { z = 2.95; y = 505; } return { x, y, z };
+}
+/** 只有人、没有背景的样子，叠在取景画面上用。head、sh、hip、foot 是头顶、肩膀、胯、脚的高度，cx、ex 是身体和脸在哪 */
+export function ghost(place, i) {
+  const q = PLACES[place].shots[i], d = q.d, { x, y, z } = placed(q), tw = d.two, big = (n, b, g, s) => person(n, { x: b, y: g, s, wear: d.wear || PLACES[place].wear, long: d.long, pants: d.pants, flip: d.flip, sil: d.sil });
+  const at = (n, X, Y, s, flip) => { const P = POSE[n], t = P.t * R, f = flip ? -1 : 1, leg = (a, b) => Math.cos(a * R) * 64 + Math.cos(b * R) * 62, k = P.kid ? 1.28 : 1; return { head: Y + s * (-Math.cos(t) * 102 - 24 * k), chin: Y + s * (-Math.cos(t) * 102 + 19 * k), sh: Y - s * Math.cos(t) * 64, hip: Y, foot: Y + s * (4 + 5 + Math.max(leg(...P.lL), leg(...P.lR))), cx: X, ex: X + f * s * Math.sin(t) * 102 }; };
+  const A = [at(q.pose, x, y, z, d.flip)], dx = 500, dy = 500; let g = big(q.pose, x + dx, y + dy, z); if (tw) { const ty = tw.y ?? (q.shot === 'full' ? 384 - 126 * tw.s : y); A.push(at(tw.p, tw.x, ty, tw.s, tw.flip)); g += person(tw.p, { x: tw.x + dx, y: ty + dy, s: tw.s, wear: tw.wear, flip: tw.flip, long: d.long }); }
+  const S = 1300, mean = k => A.reduce((a, p) => a + p[k], 0) / A.length; return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${dx - 150} ${dy - 250} ${S * .5} ${S * .9}" width="${S * .5}" height="${S * .9}">${g}</svg>`, W: S * .5, H: S * .9, s: z, n: A.length, sit: !!POSE[q.pose].sit, tab: q.st.startsWith('table'), close: q.shot === 'close', head: Math.min(...A.map(p => p.head)) + 250, chin: mean('chin') + 250, sh: mean('sh') + 250, hip: mean('hip') + 250, foot: Math.max(...A.map(p => p.foot)) + 250, cx: mean('cx') + 150, ex: mean('ex') + 150 };
+}
+
 /** 成片的样子：蓝色格子就是她该在的位置。mini 是下面那一排小图 */
 export function sample(place, i, mini) {
   const pl = PLACES[place], q = pl.shots[i], d = q.d, P = POSE[q.pose], sit = P.sit, fr = q.shot, wear = d.wear || pl.wear, st = q.st, wide = st.startsWith('wide'), tab = st.startsWith('table'), land = d.land, W = land ? 400 : 300, H = land ? 300 : 400;
-  let z, x = d.x ?? (fr === 'full' && sit ? 122 : 150), y;
-  if (fr === 'full') { if (sit) { z = P.low ? 1.46 : 1.3; y = P.low ? 304 : 302; } else { z = wide ? .84 : 1.03; y = 384 - 126 * z; } }
-  else if (tab) { z = 1.66; y = { table: 86, tableL: 62, tableR: 62, tableT: 46 }[st] + 124 * z; }
-  else if (fr === 'half') { z = wide ? 1.5 : d.st ? 1.72 : 1.9; y = (wide ? 176 : d.st ? 112 : 108) + 124 * z; if (land) { z = 1.34; x = st === 'thirdL' ? 262 : st === 'thirdR' ? 138 : 200; y = 62 + 124 * z; } }
-  else { z = 2.95; y = 505; }
+  const { x, y, z } = placed(q);
   const team = d.crew ? d.crew.map(([p, cx, cy, cs, cw, m = '', turn = 0]) => { const o = person(p, { x: cx, y: cy, s: cs, wear: cw, flip: m.includes('f'), pants: m.includes('p'), boy: m.includes('b') }); return turn ? `<g transform="rotate(${turn} 150 200)">${o}</g>` : o; }).join('') : '', tw = d.two, mate = tw ? person(tw.p, { x: tw.x, y: tw.y ?? (fr === 'full' ? 384 - 126 * tw.s : y), s: tw.s, wear: tw.wear, flip: tw.flip, long: d.long }) : '', pr = d.prop ? PROP[d.prop] : '', who = team || (tw?.back ? mate : '') + person(q.pose, { x, y, s: z, wear, long: d.long, pants: d.pants, flip: d.flip, sil: d.sil }) + (tw?.back ? '' : mate), bg = BG[d.bg || place];
   const blur = mini ? 0 : fr === 'close' ? 7 : d.swap ? 0 : fr === 'half' ? 2.4 : .6, id = `b${place}${i}`, glow = q.light === 'back' && !pl.night && !d.sil ? '<circle cx="212" cy="70" r="120" fill="url(#sun)"/>' : q.light === 'window' ? '<path d="M0 0h150L60 400H0z" fill="#fff3cf" opacity=".22"/>' : '';
   const c = fr !== 'close' && CELL[st], cell = c ? `<rect x="${f1(c[0] * W / 3)}" y="${f1(c[2] * H / 3)}" width="${f1((c[1] - c[0] + 1) * W / 3)}" height="${f1((c[3] - c[2] + 1) * H / 3)}" fill="#3f86ff" opacity=".34"/>` : '', grid = `<path d="M${f1(W / 3)} 0v${H}M${f1(W * 2 / 3)} 0v${H}M0 ${f1(H / 3)}h${W}M0 ${f1(H * 2 / 3)}h${W}" stroke="#fff" stroke-width="1.5" opacity=".55"/>`;
