@@ -54,7 +54,6 @@ final class Web: UIViewController, WKURLSchemeHandler, WKScriptMessageHandlerWit
         switch u.path {
         case "/__cam/frame": Eye.shared.frame(after: Int(v("n")) ?? 0, side: Int(v("s")) ?? 1440) { f in DispatchQueue.main.async { self.send(t, f?.data, "image/jpeg", ["X-N": "\(f?.n ?? 0)"]) } }
         case "/__cam/photo": Eye.shared.photo(max: Int(v("max")) ?? 3600, live: v("live") == "1", quick: v("quick") == "1") { p in DispatchQueue.main.async { self.send(t, p?.data, "image/jpeg", ["X-Id": p?.id ?? "", "X-W": "\(p?.w ?? 0)", "X-H": "\(p?.h ?? 0)", "X-Live": p?.live == true ? "1" : "0"]) } }
-        case "/__cam/mov": Store.movie(v("id")) { m in let d = m.flatMap { try? Data(contentsOf: $0) }; DispatchQueue.main.async { self.send(t, d, "video/quicktime", [:]) } }
         default: files.async {
             let p = u.path.isEmpty || u.path == "/" ? "/index.html" : u.path, root = Bundle.main.bundleURL.appendingPathComponent("www").standardizedFileURL, f = root.appendingPathComponent(p).standardizedFileURL
             let d = f.path.hasPrefix(root.path + "/") ? try? Data(contentsOf: f, options: .mappedIfSafe) : nil
@@ -80,6 +79,7 @@ final class Web: UIViewController, WKURLSchemeHandler, WKScriptMessageHandlerWit
         case "close": UIApplication.shared.isIdleTimerDisabled = false; e.close()
         case "zoom": e.zoom(num("v"))
         case "torch": e.torch(yes)
+        case "play": film(b["id"] as? String ?? "")
         case "live": e.live(yes)
         case "ev": e.bias(num("v"))
         case "focus": e.focus(x: num("x"), y: num("y"))
@@ -88,6 +88,12 @@ final class Web: UIViewController, WKURLSchemeHandler, WKScriptMessageHandlerWit
         default: break
         }
         r(["ok": true], nil)
+    }
+
+    /// 看实况：用苹果自己的播放器
+    private func film(_ id: String) {
+        if id.isEmpty { dismiss(animated: false); return }
+        Store.movie(id) { u in DispatchQueue.main.async { guard let u = u, self.presentedViewController == nil else { return }; let p = AVPlayerViewController(); p.player = AVPlayer(url: u); self.present(p, animated: true) { p.player?.play() } } }
     }
 
     // MARK: 只准打开 App 自带的文件，不连网
