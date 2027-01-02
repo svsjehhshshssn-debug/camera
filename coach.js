@@ -45,6 +45,15 @@ export function readBody(lm, W, H) {
   };
 }
 
+/** 两个人（大人带孩子、情侣）当成一个整体来取景：谁都不能切 */
+export function join(a, b) {
+  const big = a.footY - a.headTop >= b.footY - b.headTop ? a : b, sm = big === a ? b : a, l = Math.min(a.minX, b.minX), r = Math.max(a.maxX, b.maxX), mn = k => Math.min(a[k], b[k]), mx = k => Math.max(a[k], b[k]), up = [a.upBox, b.upBox].filter(Boolean);
+  const ex = [a, b].map(q => q.eye.x), box = { l: Math.min(...ex) - big.d * 2, r: Math.max(...ex) + big.d * 2, t: mn('headTop') - big.d * .5 }; for (const u of up) { box.l = Math.min(box.l, u.l); box.r = Math.max(box.r, u.r); box.t = Math.min(box.t, u.t); }
+  return { ...big, two: true, other: sm, minX: l, maxX: r, top: mn('top'), headTop: mn('headTop'), footY: mx('footY'), coreL: mn('coreL'), coreR: mx('coreR'), legL: mn('legL'), legR: mx('legR'), hasFeet: big.hasFeet && (sm.hasFeet || sm.footY <= big.footY + big.d * 2), shoulderW: Math.max(big.shoulderW, mx('coreR') - mn('coreL') + big.d * 2), headHalf: (Math.max(...ex) - Math.min(...ex)) / 2 + big.headHalf, eye: { x: (ex[0] + ex[1]) / 2, y: (a.eye.y + b.eye.y) / 2 }, cx: (l + r) / 2, look: 0, square: 0, upBox: box };
+}
+/** 旁边这个人是一起的，还是路人：离得近、大小差不多才算一起 */
+export const together = (a, b) => { const h = Math.max(a.footY - a.headTop, a.d * 9), gap = Math.max(a.minX, b.minX) - Math.min(a.maxX, b.maxX); return b.d > a.d * .42 && b.d < a.d * 2.4 && gap < h * .22 && Math.abs(b.headTop - a.headTop) < h * .75 && Math.hypot(a.eye.x - b.eye.x, a.eye.y - b.eye.y) > a.d * 1.5; };
+
 /** 身子有没有一边出画：-1 左边切了，1 右边切了，0 没事 */
 export function cutSide(b, shot, W) {
   const [l, r] = shot === 'close' ? [b.eye.x - b.headHalf, b.eye.x + b.headHalf] : shot === 'full' ? [b.legL, b.legR] : [b.coreL, b.coreR], m = b.d * (shot === 'close' ? 0 : .5);
@@ -61,11 +70,11 @@ export function relax(f, W, H, keep, b, live) { // live：刚刚对着格子拍�
 // 理想取景框（可能超出画面，超出的部分就是要提示走位的方向）
 // 用九宫格放人：上面一整排留给花、天、楼，人在下面两排。全身脚贴着底边，显高
 // center 中下两格 / thirdL 人在右下四格、左边留景 / thirdR 人在左下四格 / wide 人更小、景更大 / table 坐在桌边，菜放最下面一排
-export const STYLE = { center: '中下两格', third: '靠边四格', thirdL: '右下四格', thirdR: '左下四格', wide: '头顶多留景', wideL: '右下角', wideR: '左下角', table: '菜在最下一排', tableL: '人在右上四格', tableR: '人在左上四格', tableT: '人在中上两排' };
+export const STYLE = { center: '中下两格', both: '下面两排', third: '靠边四格', thirdL: '右下四格', thirdR: '左下四格', wide: '头顶多留景', wideL: '右下角', wideR: '左下角', table: '菜在最下一排', tableL: '人在右上四格', tableR: '人在左上四格', tableT: '人在中上两排' };
 /** 该站进哪几格：[左列, 右列, 上排, 下排]，都从 0 数 */
-export const CELL = { center: [1, 1, 1, 2], thirdL: [1, 2, 1, 2], thirdR: [0, 1, 1, 2], wide: [1, 1, 1, 2], wideL: [2, 2, 1, 2], wideR: [0, 0, 1, 2], table: [0, 2, 0, 1], tableL: [1, 2, 0, 1], tableR: [0, 1, 0, 1], tableT: [0, 2, 0, 1] };
+export const CELL = { center: [1, 1, 1, 2], both: [0, 2, 1, 2], thirdL: [1, 2, 1, 2], thirdR: [0, 1, 1, 2], wide: [1, 1, 1, 2], wideL: [2, 2, 1, 2], wideR: [0, 0, 1, 2], table: [0, 2, 0, 1], tableL: [1, 2, 0, 1], tableR: [0, 1, 0, 1], tableT: [0, 2, 0, 1] };
 const spread = b => (b.maxX - b.minX) / Math.max(1, b.footY - b.top) > .62; // 手臂张开：放中间，不然手会被切掉
-export const styleOf = (b, shot, style) => style && style !== 'auto' ? style : b.tbl && shot === 'half' ? 'table' : shot === 'close' || (shot === 'full' && spread(b)) ? 'center' : Math.abs(b.look) > .2 ? 'third' : 'center';
+export const styleOf = (b, shot, style) => style && style !== 'auto' ? style : b.two && shot !== 'close' ? 'both' : b.tbl && shot === 'half' ? 'table' : shot === 'close' || (shot === 'full' && spread(b)) ? 'center' : Math.abs(b.look) > .2 ? 'third' : 'center';
 /** 定下来就不再变：三分线连左右也定住，免得她一转头圆点就跳 */
 export const settle = (b, shot, style) => { const s = styleOf(b, shot, style); return s === 'third' ? (Math.abs(b.look) > .1 && b.look < 0 ? 'thirdL' : 'thirdR') : s; };
 export function idealFrame(b, shot, aspect, style = 'auto') {

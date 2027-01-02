@@ -1,5 +1,6 @@
 // 载入本地 AI：人体姿势、人脸关键点、人像抠图。照片不上传，全部在手机里算。
 import { PoseLandmarker, FaceLandmarker, ImageSegmenter } from './vendor/vision.js';
+import { loadWhere } from './where.js';
 
 const FILES = [['wasm', 'vendor/vision_wasm_internal.wasm', 9574032], ['pose', 'models/pose.json', 7703443], ['face', 'models/face.json', 5010935], ['seg', 'models/selfie.json', 332816]];
 
@@ -61,7 +62,9 @@ export async function loadAI(onProgress = () => {}, onLive = () => {}) {
   onLive(see);
   // 发丝级抠图（MODNet）比较大，先让软件能用，再在后台载入
   let sess = null; const flag = v => { try { v == null ? localStorage.removeItem('cp_hq') : localStorage.setItem('cp_hq', v); } catch { } }, crashed = (() => { try { return localStorage.getItem('cp_hq') === 'run'; } catch { return false; } })();
+  const whereReady = loadWhere(bigBuf, parts).catch(e => { console.warn(e.message); return null; }); // 先装认场景的（小），再装抠图的（大）
   const matteReady = (async () => {
+    await Promise.race([whereReady, new Promise(r => setTimeout(r, 9000))]);
     if (crashed) { flag(null); return false; } // 上次算到一半手机内存不够，这次先用轻量模式
     const [ort, r, w] = await Promise.all([import('./vendor/ort.js'), bigBuf('models/matte.json'), bigBuf('vendor/ort.wasm')]);
     ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = { mjs: new URL('vendor/ort_loader.js', import.meta.url).href }; ort.env.wasm.wasmBinary = w; ort.env.wasm.proxy = false;
@@ -74,7 +77,7 @@ export async function loadAI(onProgress = () => {}, onLive = () => {}) {
     flag('run'); const o = await sess.run({ input: new sess.T('float32', f, [1, 3, H, W]) }); flag(null); return { data: o.output.data, w: W, h: H };
   };
   return {
-    matte, matteReady,
+    matte, matteReady, whereReady,
     live: see,
     pose: (c, mask) => {
       const r = still.detect(c), ms = r.segmentationMasks || [], out = r.landmarks;

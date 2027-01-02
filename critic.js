@@ -25,7 +25,7 @@ export function clutter(c, b) { // c 是小图，b 是按小图坐标算的身�
 }
 export function critique(c, lab, spec = null, mm = null) {
   const k = 640 / Math.max(c.width, c.height), s = document.createElement('canvas'); s.width = Math.round(c.width * k); s.height = Math.round(c.height * k); const x = s.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, s.width, s.height);
-  const W = s.width, H = s.height, lm = lab.ai.pose(s)[0], out = [], say = (kind, w, t) => out.push({ kind, w, t });
+  const W = s.width, H = s.height, lm = lab.ai.pose(s)[0], out = [], say = (kind, w, t) => { if (!(spec?.d?.two && kind === '姿势' && w < 80)) out.push({ kind, w, t }); }; // 两个人时不挑单个人的站姿
   const faceIn = lm => { const b = readBody(lm, c.width, c.height); return lab.face(c, { x: b.eye.x, y: b.eye.y + b.d * .4, s: b.d * 9 }); };
   if (!lm) { let a = 0, m = 0; const q = x.getImageData(0, 0, W, H).data; for (let i = 0; i < q.length; i += 52) { a += q[i + 1]; m++; } if (a / m < 42) return { rows: [{ t: '光线', ok: false }], fix: '太暗了，连人都看不清。走到亮一点的灯旁边，让光照在她脸上。', ok: false, info: null }; }
   if (!lm) return { rows: [], fix: '没认出人。让她正对你，离近两步再拍一张。', ok: false, info: null };
