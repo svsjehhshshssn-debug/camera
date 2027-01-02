@@ -156,8 +156,8 @@ export function stage(lab, p, set, H) {
   const b0 = k < 1 ? mk(w, h) : full; if (k < 1) { const x = ctx2(b0); x.imageSmoothingQuality = 'high'; x.drawImage(full, 0, 0, w, h); full.width = 0; }
   const tmp = [], T = (a, b) => { const t = GL.target(a, b); tmp.push(t); return t; }, X = (c, m) => { const t = GL.tex(c, m); tmp.push(t); return t; };
   const blank = mk(2, 2); ctx2(blank).fillRect(0, 0, 2, 2);
-  const s = X(b0), al = X(p.alpha || blank), g = X(p.guard || blank), dep = X(p.D), sk0 = X(p.A);
-  const gs = (src, a, b, r) => { const x = T(a, b), y = T(a, b); GL.draw('blur', { s: src, d: [r / w, 0] }, x); GL.draw('blur', { s: x.t, d: [0, r / h] }, y); return y; };
+  const s = X(b0); b0.width = 0; const al = X(p.alpha || blank), g = X(p.guard || blank), dep = X(p.D), sk0 = X(p.A);
+  const gs = (src, a, b, r) => { const x = GL.target(a, b), y = T(a, b); GL.draw('blur', { s: src, d: [r / w, 0] }, x); GL.draw('blur', { s: x.t, d: [0, r / h] }, y); GL.free(x); return y; };
   const fhh = p.f ? p.f.fh / p.t0.height * h : h * .1, sk1 = gs(sk0, w / 4, h / 4, fhh * .1), sk = gs(sk1.t, w / 4, h / 4, fhh * .1).t; // 皮肤范围的边要很软，不然会看到一圈脸的轮廓
   const pre = T(w / 4, h / 4); GL.draw('bgpre', { s, g }, pre);
   const p1 = gs(pre.t, w / 4, h / 4, h * .03), p2 = gs(p1.t, w / 8, h / 8, h * .1), p2b = gs(p2.t, w / 8, h / 8, h * .1), p3 = gs(p2b.t, w / 16, h / 16, h * .3), p3b = gs(p3.t, w / 16, h / 16, h * .4);
@@ -191,6 +191,7 @@ export function paintLook(q, key, set = {}) {
     bgDark: L.bgDark * amt, bgSat: L.bgSat, bgFill: L.bgFill, tint: L.tint, tintK: L.tintK * amt, lift: L.lift, keyD: rel(side * .75, .62), keyK: L.key * amt, rimD: rel(side * .82, .57), rimK: L.rim * amt, rimW: .006, rimC: L.rimC,
     sun, sunK: L.sun * amt, sunR: L.sunR, sunC: L.sunC, hazeK: L.haze * amt, hazeC: L.hazeC, wrap: L.sil ? 0 : L.wrap, dark: L.sil ? .86 * Math.min(1, amt) * clamp((q.bgL - .28) / .2, 0, 1) : 0
   }, a);
+  if (q.once) GL.free(q.f, q.s); // 只出一张：用过的大图马上还
   const br = q.T(w / 8, h / 8); GL.draw('bright', { s: a.t }, br); const bl = q.gs(br.t, w / 8, h / 8, h * .03), bl2 = q.gs(bl.t, w / 8, h / 8, h * .03), out = q.T(w, h);
   const c8 = q.T(w / 8, h / 8); GL.draw('copy', { s: a.t }, c8); const cl = q.gs(c8.t, w / 8, h / 8, h * .028);
   const fin = { s: a.t, fi: q.fi.t, cl: cl.t, clar: L.clar * amt, hdr: L.hdr * amt, bl: bl2.t, al: q.al, sk: q.sk, S: [w, h], ctr: [head[0], 1 - head[1]], person: q.person, con: L.con, sat: L.sat, fade: L.fade, bloom: L.bloom, grain: L.grain, vig: L.vig, bw: L.bw, teal: L.teal, hal: L.hal, gam: L.gam, sh: L.sh, hi: L.hi, ex: 1, wt: set.white || 0, keepK: L.keep ?? .55, fr: Math.max(.05, head[2] * 1.5) };
@@ -199,6 +200,6 @@ export function paintLook(q, key, set = {}) {
     for (let i = 0; i < 4; i++) { GL.draw('finish', { ...fin, grain: 0, ex: e }, t); GL.draw('copy', { s: t.t }, { w: sw, h: sh2 }); mx.drawImage(GL.canvas, clamp(F.x, 0, .95) * sw, clamp(F.y, 0, .95) * sh2, F.w * sw, F.h * sh2, 0, 0, bw, bh); const now = clamp(pct(mx.getImageData(0, 0, bw, bh).data), .03, .97); if (Math.abs(now - goal) < .01) break; e = clamp(e * Math.pow(Math.log(goal) / Math.log(now), .9), .55, 1.3); }
     fin.ex = e; }
   GL.draw('finish', fin, out); if (set.swap && q.person && q.fine) { const t = q.T(w, h), sm = q.gs(out.t, w / 2, h / 2, h * .0055), al = q.gs(q.al, w / 2, h / 2, h * .006); GL.draw('swap', { s: out.t, b: sm.t, a: al.t }, t); GL.draw('copy', { s: t.t }, out); }
-  GL.draw('copy', { s: out.t }, { w, h }); const c = mk(w, h); ctx2(c).drawImage(GL.canvas, 0, 0);
+  if (q.once) GL.free(a, bk); GL.draw('copy', { s: out.t }, { w, h }); if (q.once) GL.free(out); const c = mk(w, h); ctx2(c).drawImage(GL.canvas, 0, 0); if (q.once) GL.idle();
   return c;
 }
