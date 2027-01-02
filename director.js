@@ -18,6 +18,9 @@ const CAN = {
   crowd: { ncrowd0: ['crowd'], ncrowd2: ['crowd'], ncrowd4: ['crowd'] },
   duo: { nduo0: [], nduo2: [], nduo4: [], nduo6: [], nduo7: [] }
 };
+// 合照：看几个人、坐着还是站着、有没有台阶来挑。self 是前置自拍用的
+const KIDS = ['nduo1', 'nduo2', 'nduo3', 'nduo5', 'nduo8']; // 这几种是抱着、牵着小孩拍的，两个大人不用
+const TEAM = { ngroup3: ['stairs'], ngroup4: ['living', 'door', 'oldtown'] }, NOAUTO = ['ngroup7'];
 const SEATP = { sit: 1, sitside: 1, squat: 2, cup: 3, chin: 3, chop: 3, plate: 3 };
 /** 这种拍法要她站着 0、坐着 1、蹲着 2，还是坐在桌边 3 */
 const need = (k, q) => k === 'any' ? q.d.sit || 0 : q.shot === 'close' && k !== 'cafe' ? -1 : SEATP[q.pose] ?? (k === 'cafe' && q.shot !== 'full' ? 3 : 0);
@@ -29,9 +32,13 @@ export function choose(c) {
   const L = [], P = { ...(c.place || {}) }; if (c.night) { P.night = Math.max(P.night || 0, .6); } const nose = ['backlook', 'farlook', 'windowlook', 'back', 'profile'];
   const add = (k, q, i, v) => { if (c.shot && q.shot !== c.shot) return; const n = need(k, q); if (n >= 0 && !c.two && n !== c.seat) return; if (c.mirror && (nose.includes(q.pose) || q.shot === 'full')) return;
     if (q.light === 'back' && c.back) v += .22; if (q.light === 'front' && c.night) v += .1; if (q.d.sil && !c.back) return; v -= (c.used?.[q.id] || 0) * 1.1 + Math.random() * .06; L.push({ v, q: { ...q, k, i } }); };
-  if (c.two) PLACES.duo.shots.forEach((q, i) => { if (q.id in CAN.duo) add('duo', q, i, 1); });
+  if (c.crew > 1) PLACES.group.shots.forEach((q, i) => {
+    const d = q.d, t = TEAM[q.id]; if (c.crew < d.n[0] || c.crew > d.n[1] || NOAUTO.includes(q.id) || (c.shot && q.shot !== c.shot)) return; if (c.mirror ? q.shot === 'full' : d.self) return; if (!!d.seat !== (c.seat === 1) && q.shot === 'full') return;
+    const g = t ? Math.max(...t.map(x => c.tags?.[x] || 0)) : 0; if (q.id === 'ngroup3' && g < .16) return; L.push({ v: .9 + (d.self && c.mirror ? .5 : 0) + (c.crew >= 8 && d.n[0] >= 8 ? .6 : 0) + g * .6 + (c.kid && d.self && c.crew === 2 ? 0 : 0) - (c.used?.[q.id] || 0) * 1.1 + Math.random() * .25, q: { ...q, k: 'group', i } });
+  });
+  if (c.crew > 2) ; else if (c.two) PLACES.duo.shots.forEach((q, i) => { if (q.id in CAN.duo && (c.kid || !KIDS.includes(q.id)) && !(c.mirror && q.shot === 'full')) add('duo', q, i, 1); });
   else for (const k in CAN) if (k !== 'duo') PLACES[k].shots.forEach((q, i) => { const t = CAN[k][q.id]; if (!t) return; const p = P[k] || 0, g = t.length ? Math.max(...t.map(x => c.tags?.[x] || 0)) : 0; if (t.length ? g < .16 || p < .22 : p < .4) return; add(k, q, i, .45 + p * .5 + g * .6); });
-  if (!c.two || !L.length) PLACES.any.shots.forEach((q, i) => add('any', q, i, .3));
+  if (!c.two && !(c.crew > 2) || !L.length) PLACES.any.shots.forEach((q, i) => add('any', q, i, .3));
   return L.sort((a, b) => b.v - a.v)[0]?.q || null;
 }
 /** 最像哪里；没把握就不说 */

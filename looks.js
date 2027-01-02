@@ -152,7 +152,7 @@ export const autoLook = p => rankLooks(p)[0];
 const pct = d => { const v = []; for (let k = 0; k < d.length; k += 4) v.push((d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255); v.sort((a, b) => a - b); return v[v.length * .7 | 0]; };
 /** 准备一次，就能快速出所有风格。H 是工作高度：缩略图用小的，成片用大的 */
 export function stage(lab, p, set, H) {
-  const full = lab.render(p, { style: 'none', amt: 0, blur: 0, beauty: set.beauty, shine: set.shine || 0, bag: set.bag || 0, lip: set.lip || 0 }), k = Math.min(1, H / full.height), w = Math.round(full.width * k), h = Math.round(full.height * k);
+  const full = lab.render(p, { style: 'none', amt: 0, blur: 0, beauty: set.beauty * (p.crew > 2 ? .75 : 1), shine: set.shine || 0, bag: set.bag || 0, lip: set.lip || 0 }), k = Math.min(1, H / full.height), w = Math.round(full.width * k), h = Math.round(full.height * k);
   const b0 = k < 1 ? mk(w, h) : full; if (k < 1) { const x = ctx2(b0); x.imageSmoothingQuality = 'high'; x.drawImage(full, 0, 0, w, h); full.width = 0; }
   const tmp = [], T = (a, b) => { const t = GL.target(a, b); tmp.push(t); return t; }, X = (c, m) => { const t = GL.tex(c, m); tmp.push(t); return t; };
   const blank = mk(2, 2); ctx2(blank).fillRect(0, 0, 2, 2);
@@ -166,7 +166,7 @@ export function stage(lab, p, set, H) {
   const a1 = gs(al, w / 2, h / 2, h * .009), a2x = gs(al, w / 4, h / 4, h * .045), a2 = gs(a2x.t, w / 4, h / 4, h * .05);
   const half = T(w / 2, h / 2); GL.draw('copy', { s }, half);
   // 人在哪、头在哪、哪边空
-  const person = p.alpha ? 1 : 0, W0 = p.t0.width, H0 = p.t0.height, head = p.f ? [p.f.pt[168][0] / W0, p.f.pt[168][1] / H0, p.f.fh / H0] : p.body ? [p.body.eye.x / W0, p.body.eye.y / H0, p.body.d * 3.2 / H0] : [.5, .4, .1];
+  const person = p.alpha ? 1 : 0, W0 = p.t0.width, H0 = p.t0.height, head = p.mid && p.f ? [p.mid[0], p.mid[1], p.f.fh / H0] : p.f ? [p.f.pt[168][0] / W0, p.f.pt[168][1] / H0, p.f.fh / H0] : p.body ? [p.body.eye.x / W0, p.body.eye.y / H0, p.body.d * 3.2 / H0] : [.5, .4, .1];
   let freeL = .5, freeR = .5, cloth = [.4, .4, .4]; if (p.alpha) {
     const c = mk(48, 64), x = ctx2(c, 1); x.drawImage(p.alpha, 0, 0, 48, 64); const d = x.getImageData(0, 0, 48, 64).data; let l = 0, r = 0; for (let y = 0; y < 40; y++) for (let q = 0; q < 48; q++) (q < 24 ? l += d[(y * 48 + q) * 4] : r += d[(y * 48 + q) * 4]); freeL = 1 - l / (255 * 24 * 40); freeR = 1 - r / (255 * 24 * 40);
     const c2 = mk(1, 1), y2 = ctx2(c2, 1); const cy = clamp(head[1] + head[2] * 1.9, 0, .9); y2.drawImage(p.t0, W0 * clamp(head[0] - .08, 0, .8), H0 * cy, W0 * .16, H0 * .1, 0, 0, 1, 1); cloth = [...y2.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255);

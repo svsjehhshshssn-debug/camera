@@ -2,6 +2,7 @@
 import { clutter } from './critic.js';
 import { findSpot } from './spot.js';
 import { readBody, pickShot, idealFrame, fitFrame, relax, join, together } from './coach.js';
+import { grouping, groupBody, groupAspect } from './crew.js';
 
 export const STYLES = {
   none: { name: '原色', sat: 1, con: .04, sh: [0, 0, 0], hi: [0, 0, 0], fade: 0, bloom: .04, grain: 0, vig: .04, glow: 0, bw: 0, lift: 0, teal: 0 },
@@ -97,7 +98,7 @@ const freeT = (...a) => a.forEach(x => { if (!x) return; try { if (x.f) gl.delet
 const FS = {
   // 取景 + 瘦脸大眼 + 长腿。坐标以左上角为原点、单位为源图像素
   geo: `uniform sampler2D s;uniform vec2 S;uniform vec4 crop;uniform vec3 leg;
-uniform int nP;uniform vec4 P[16];uniform vec2 M[16];uniform int nE;uniform vec4 E[2];
+uniform int nP;uniform vec4 P[64];uniform vec2 M[64];uniform int nE;uniform vec4 E[24];
 void main(){vec2 q=vec2(uv.x,1.-uv.y)*crop.zw+crop.xy;
  if(leg.z>1.001){float a=leg.x,b=leg.x+(leg.y-leg.x)*leg.z;q.y=q.y<a?q.y:q.y<b?a+(q.y-a)/leg.z:leg.y+(q.y-b);}
  for(int i=0;i<nE;i++){vec2 d=q-E[i].xy;float r=length(d)/E[i].z;if(r<1.){float f=1.-r*r;q=E[i].xy+d*(1.-E[i].w*f*f);}}
@@ -203,6 +204,8 @@ export function findTilt(src) {
   });
   return best > .42 && Math.abs(ang) >= .5 && Math.abs(ang) < 6.9 ? ang : 0;
 }
+/** 照片转正以后，人头的位置也跟着转 */
+const spin = (heads, deg, W, H) => { const a = Math.abs(deg) * Math.PI / 180, k = Math.max(Math.cos(a) + Math.sin(a) * H / W, Math.cos(a) + Math.sin(a) * W / H), t = -deg * Math.PI / 180, c = Math.cos(t) * k, s = Math.sin(t) * k, m = ([x, y]) => { const u = (x - .5) * W, v = (y - .5) * H; return [(u * c - v * s) / W + .5, (u * s + v * c) / H + .5]; }; return heads.map(h => { const q = m([h.x + h.w / 2, h.y + h.h / 2]), w = h.w * k, hh = h.h * k; return { ...h, x: q[0] - w / 2, y: q[1] - hh / 2, w, h: hh, e: m(h.e), m: m(h.m) }; }); };
 export function rotateFill(src, deg) { // 转正后放大到没有黑边
   const [W, H] = size(src), a = Math.abs(deg) * Math.PI / 180, k = Math.max(Math.cos(a) + Math.sin(a) * H / W, Math.cos(a) + Math.sin(a) * W / H);
   const c = mk(W, H), x = ctx2(c); x.imageSmoothingQuality = 'high'; x.translate(W / 2, H / 2); x.rotate(-deg * Math.PI / 180); x.scale(k, k); x.drawImage(src, -W / 2, -H / 2); return c;
@@ -305,6 +308,30 @@ export class Lab {
     if (b.headTop < 0) sc -= 1.5; if (b.minX < 0 || b.maxX > W) sc -= .4;
     return { sc, eyes, lm: p };
   }
+  /** 合照：每张脸在哪、睁没睁眼、笑没笑。heads 是这张图里的人头（比例坐标） */
+  each(c, heads) { const [W, H] = size(c); return heads.slice(0, 14).map(h => { const d = Math.max(Math.abs(h.m[1] - h.e[1]) * H, h.h * H * .36), x = h.e[0] * W, y = h.e[1] * H, f = this.face(c, { x, y: y + d * .4, s: d * 8 }); if (!f || Math.hypot(f.pt[168][0] - x, f.pt[168][1] - y) > d * 2.2) return null; { const q = (a, b) => Math.hypot(f.pt[a][0] - f.pt[b][0], f.pt[a][1] - f.pt[b][1]), e = Math.min((q(159, 145) + q(158, 153)) / 2 / Math.max(1, q(33, 133)), (q(386, 374) + q(385, 380)) / 2 / Math.max(1, q(362, 263))); f.ear = e; f.open = (1 - Math.max(f.blend.eyeBlinkLeft || 0, f.blend.eyeBlinkRight || 0)) * .6 + ss(.06, .24, e) * .4; } f.smile = Math.max(f.blend.mouthSmileLeft || 0, f.blend.mouthSmileRight || 0); return f; }); }
+  /** 合照挑最好的一张：先看睁眼的人数，再看笑脸和清楚不清楚 */
+  pickCrew(frames, heads) {
+    const R = frames.map((c, i) => { const [W, H] = size(c), F = this.each(c, heads), ok = F.filter(Boolean); if (!ok.length) return { i, c, sc: -9, F, shut: 0 }; const shut = ok.filter(f => f.open < .5 && f.front > .3).length, sh = ok.slice(0, 4).map(f => Math.log(1 + sharpness(c, { x: clamp(f.pt[10][0] - f.fw * .5, 0, W - 20), y: clamp(f.pt[10][1], 0, H - 20), w: Math.max(8, Math.min(f.fw, W - f.pt[10][0])), h: Math.max(8, Math.min(f.fh, H - f.pt[10][1])) }))); return { i, c, F, shut, sc: -shut * 1.6 + ok.reduce((a, f) => a + f.smile * .5 + f.front * .2, 0) / ok.length * 2 + sh.reduce((a, b) => a + b, 0) / sh.length * .5 }; });
+    return R.sort((a, b) => b.sc - a.sc)[0];
+  }
+  /** 谁闭眼了，就用前后不到一秒、他自己睁着眼的那张脸换上。返回 { fixed 换了几个, shut 还剩几个闭眼 } */
+  openEyes(base, others, heads, F = null) {
+    const [W, H] = size(base), K = [10, 168, 4, 152, 234, 454, 132, 361, 109, 338]; let fixed = 0, shut = 0; F ||= this.each(base, heads);
+    F.forEach((f, n) => {
+      if (!f || f.open >= .66 || f.front < .3) return; const was = f.open < .5; let best = null;
+      for (const c of others) { const [w, h] = size(c); if (!w) continue; const g = this.each(c, [heads[n]])[0]; if (!g || g.open < Math.max(.62, f.open + .2) || g.front < f.front - .3) continue; const z = W / w, q = g.fw * z / f.fw, dist = Math.hypot(g.pt[168][0] * z - f.pt[168][0], g.pt[168][1] * H / h - f.pt[168][1]); if (q < .82 || q > 1.22 || dist > f.fw * .8) continue; const v = g.open + g.smile * .3 + (w >= W ? .3 : 0); if (!best || v > best.v) best = { v, c, g }; }
+      if (!best) { if (was) shut++; return; }
+      // 对齐：只用转、移、缩放，不改他的长相
+      const A = K.map(j => best.g.pt[j]), B = K.map(j => f.pt[j]), mn = L => [L.reduce((a, p) => a + p[0], 0) / L.length, L.reduce((a, p) => a + p[1], 0) / L.length], ca = mn(A), cb = mn(B); let re = 0, im = 0, nn = 0; A.forEach((p, i) => { const x = p[0] - ca[0], y = p[1] - ca[1], u = B[i][0] - cb[0], v = B[i][1] - cb[1]; re += x * u + y * v; im += x * v - y * u; nn += x * x + y * y; }); const a = re / nn, b = im / nn;
+      const cx = (f.pt[10][0] + f.pt[152][0]) / 2, cy = (f.pt[10][1] + f.pt[152][1]) / 2, R = Math.ceil(Math.max(f.fw, f.fh) * .62), X = Math.round(cx - R), Y = Math.round(cy - R), t = mk(R * 2, R * 2), x = ctx2(t, 1), bx = ctx2(base); x.imageSmoothingQuality = 'high';
+      x.setTransform(a, b, -b, a, cb[0] - a * ca[0] + b * ca[1] - X, cb[1] - b * ca[0] - a * ca[1] - Y); x.drawImage(best.c, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0);
+      const o = mk(R * 2, R * 2), y = ctx2(o, 1); y.drawImage(base, -X, -Y); const q = Math.round(f.fw * .16), at = (c, j) => { const p = c.getImageData(clamp(f.pt[j][0] - X - q / 2, 0, R * 2 - q - 1) | 0, clamp(f.pt[j][1] - Y - q / 2, 0, R * 2 - q - 1) | 0, Math.max(1, q), Math.max(1, q)).data, m = [0, 0, 0]; for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) m[k] += p[i + k]; return m; }, s0 = [50, 280, 151].map(j => at(y, j)), s1 = [50, 280, 151].map(j => at(x, j)), gain = [0, 1, 2].map(k => clamp(s0.reduce((v, m) => v + m[k], 1) / s1.reduce((v, m) => v + m[k], 1), .85, 1.18));
+      const im1 = x.getImageData(0, 0, R * 2, R * 2); for (let i = 0; i < im1.data.length; i += 4) for (let k = 0; k < 3; k++) im1.data[i + k] = im1.data[i + k] * gain[k]; x.putImageData(im1, 0, 0);
+      x.globalCompositeOperation = 'destination-in'; x.translate(cx - X, cy - Y); x.rotate(Math.atan2(f.pt[152][0] - f.pt[10][0], f.pt[152][1] - f.pt[10][1]) * -1); x.scale(f.fw * .5, f.fh * .52); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.7, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-4, -4, 8, 8);
+      bx.drawImage(t, X, Y); const again = this.each(base, [heads[n]])[0]; if (!again || again.open < f.open + .1) { bx.drawImage(o, X, Y); if (was) shut++; } else fixed++; t.width = o.width = 0; // 换上去还是不对，就还回原来的
+    }); return { fixed, shut };
+  }
   pickBest(frames) { let best = null; frames.forEach((c, i) => { const r = this.score(c); if (!best || r.sc > best.sc) best = { ...r, i, c }; }); return best; }
 
   // 一张照片能裁出哪几种景别：全身、半身、特写。太小会糊的不给
@@ -317,15 +344,18 @@ export class Lab {
   }
 
   // 第一步：分析 + 裁切 + 塑形，得到 t0；第二步 render() 只负责磨皮和调色，可反复调
-  async prepare(src, { shot = 'auto', aspect = 3 / 4, slim = .5, legs = .5, straighten = true, crop = true, keep = 0, rect = null, style = 'auto', eye = slim, nose = 0, chin = 0, manual = false, live = false, max = 2800, lim: cap = 3600 } = {}) {
+  async prepare(src, { shot = 'auto', aspect = 3 / 4, slim = .5, legs = .5, straighten = true, crop = true, keep = 0, rect = null, style = 'auto', eye = slim, nose = 0, chin = 0, manual = false, live = false, max = 2800, lim: cap = 3600, heads = null } = {}) {
     initGL();
     let [W, H] = size(src); const lim = Math.min(cap, gl.getParameter(gl.MAX_TEXTURE_SIZE)), k0 = Math.min(1, lim / Math.max(W, H));
     let img = k0 < 1 ? clone(src, W * k0, H * k0) : src;[W, H] = size(img); const swap = c => { if (img !== src) img.width = 0; img = c; };
     const tilt = straighten ? findTilt(img) : 0; if (tilt) swap(rotateFill(img, tilt));
     const k1 = Math.min(1, 960 / Math.max(W, H)), small = clone(img, W * k1, H * k1), crew = people(this.ai.pose(small), W, H, this.ai.faces(small));
     const body = crew[0] && !crew[0].faceOnly ? crew[0] : null; let frame = { x: 0, y: 0, w: W, h: H }, leg = [0, 1, 1], used = null, both = null;
-    const ok = !!body; if (ok && live && shot === 'full' && !body.hasFeet && body.ankleY < H * .97 && body.ankleY - body.hipY > body.torso * .8) { body.hasFeet = true; body.footY = Math.min(H * .995, Math.max(body.footY, body.ankleY + body.d * 1.3)); } // 长裙盖住脚：刚刚就是照着全身拍的，别裁成半身
-    if (crew.length === 2 && crop && live && !crew[1].faceOnly && ok && together(body, crew[1]) && (shot !== 'full' || body.hasFeet)) { // 两个人：照着取景时的格子裁
+    if (heads && tilt) heads = spin(heads, tilt, W, H); const G = heads ? grouping(heads, W, H) : [], many = G.length > 2 || (G.length === 2 && !(crew.length > 1 && !crew[1].faceOnly && body && together(body, crew[1]))); let g = null;
+    const ok = !!body || many; if (body && live && shot === 'full' && !body.hasFeet && body.ankleY < H * .97 && body.ankleY - body.hipY > body.torso * .8) { body.hasFeet = true; body.footY = Math.min(H * .995, Math.max(body.footY, body.ankleY + body.d * 1.3)); } // 长裙盖住脚：刚刚就是照着全身拍的，别裁成半身
+    if (many) { // 三个人以上：照合照的规矩裁，一个都不切
+      used = shot === 'auto' ? body?.hasFeet ? 'full' : 'half' : shot; g = groupBody(G, W, H, body, crew); if (used === 'full' && !g.hasFeet) used = 'half'; if (used === 'half' && g.lowY + g.torso * .5 > H) used = 'close'; if (crop) { if (Math.abs(aspect - .75) < .01 || Math.abs(aspect - 4 / 3) < .01) aspect = groupAspect(g, used, aspect); frame = fitFrame(idealFrame(g, used, aspect, 'group'), W, H); }
+    } else if (crew.length === 2 && crop && live && !crew[1].faceOnly && ok && together(body, crew[1]) && (shot !== 'full' || body.hasFeet)) { // 两个人：照着取景时的格子裁
       used = shot === 'auto' ? pickShot(body) : shot; both = join(body, crew[1]); frame = fitFrame(idealFrame(both, used, aspect, style), W, H);
     } else if (crew.length > 1 && crop) { // 合影：所有人都留在画面里
       used = 'group'; const all = f => crew.map(f), t = Math.min(...all(b => b.top - b.d * 1.6)), bt = Math.min(H, Math.max(...all(b => b.hasFeet ? b.footY + b.d : b.hipY + b.torso * .3))), l = Math.min(...all(b => b.minX - b.d * 1.5)), r = Math.max(...all(b => b.maxX + b.d * 1.5)), h = Math.max(bt - t, (r - l) / aspect), w = h * aspect;
@@ -341,28 +371,29 @@ export class Lab {
       frame = fitFrame(idealFrame(b, used, aspect, style), W, H2);
     } else if (crop && !ok) { const w = Math.min(W, H * aspect), h = w / aspect; if (H > W) frame = { x: (W - w) / 2, y: (H - h) / 2, w, h }; }
     // 自带相机拍的照片尊重原来的取景，最多裁到 keep 这个比例
-    if (keep && crop) frame = relax(frame, W, H, keep, body, live);
-    if (crop && !rect && Math.abs(aspect - .75) > .01) { // 选了别的比例：先往外扩，扩不动再裁
+    if (keep && crop) frame = relax(frame, W, H, keep, many ? g : body, live);
+    if (crop && !rect && !many && Math.abs(aspect - .75) > .01) { // 选了别的比例：先往外扩，扩不动再裁
       let { x, y, w, h } = frame; const bd = both || body, cx = body ? mix(x + w / 2, (bd.minX + bd.maxX) / 2, .7) : x + w / 2, cy = y + h / 2; if (w / h > aspect) h = w / aspect; else w = h * aspect; const k = Math.min(1, W / w, H / h); w *= k; h *= k; y = clamp(cy - h / 2, 0, H - h); if (body) { if (body.headTop - body.d < y) y = Math.max(0, body.headTop - body.d); else if (body.hasFeet && used === 'full' && body.footY + body.d * .6 > y + h) y = Math.min(H - h, body.footY + body.d * .6 - h); }
       frame = { x: clamp(cx - w / 2, 0, W - w), y, w, h };
     }
     if (rect) { frame = { x: rect.x * W, y: rect.y * H, w: rect.w * W, h: rect.h * H }; leg = [0, 1, 1]; used ||= 'scene'; }
     // 瘦脸大眼
-    const f = ok ? this.face(img, { x: body.eye.x, y: body.eye.y + body.d * .4, s: body.d * 9 }) : rect && !manual ? null : this.face(img);
+    const F = G.length > 1 && !rect ? this.each(img, G).filter(Boolean) : null, f = F ? F[0] || null : body ? this.face(img, { x: body.eye.x, y: body.eye.y + body.d * .4, s: body.d * 9 }) : rect && !manual ? null : this.face(img);
     const P = [], M = [], E = []; let nE = 0;
-    const shape = slim > 0 || eye > 0 || nose > 0 || chin > 0; if (f && shape) {
-      const c = f.pt[168], g = slim * f.front, up = [(f.pt[10][0] - f.pt[152][0]) / f.fh, (f.pt[10][1] - f.pt[152][1]) / f.fh];
-      JAW.forEach((pr, i) => pr.forEach(j => { const q = f.pt[j], t = (q[0] - c[0]) * up[0] + (q[1] - c[1]) * up[1], ax = [c[0] + up[0] * t, c[1] + up[1] * t]; const s = .034 * g * [.7, .9, 1, .85, .5][i]; P.push(q[0], q[1], f.fw * .42, 0); M.push((ax[0] - q[0]) * s * 2, (ax[1] - q[1]) * s * 2); }));
+    const shape = slim > 0 || eye > 0 || nose > 0 || chin > 0, all = F || (f ? [f] : []), few = all.length > 5 ? [1, 2, 3] : [0, 1, 2, 3, 4]; if (shape) for (const f of all.slice(0, 10)) {
+      const c = f.pt[168], g = slim * f.front, up = [(f.pt[10][0] - f.pt[152][0]) / f.fh, (f.pt[10][1] - f.pt[152][1]) / f.fh], ax = q => { const t = (q[0] - c[0]) * up[0] + (q[1] - c[1]) * up[1]; return [c[0] + up[0] * t, c[1] + up[1] * t]; };
+      JAW.forEach((pr, i) => few.includes(i) && pr.forEach(j => { const q = f.pt[j], a = ax(q); const s = .034 * g * [.7, .9, 1, .85, .5][i]; P.push(q[0], q[1], f.fw * .42, 0); M.push((a[0] - q[0]) * s * 2, (a[1] - q[1]) * s * 2); }));
       EYES.forEach((e, i) => { const a = f.pt[e[0]], z = f.pt[e[8]], m = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], w = Math.hypot(a[0] - z[0], a[1] - z[1]); E.push(m[0], m[1], w * 1.25, .13 * eye * f.front); nE++; });
+      if (all.length < 5) {
+        for (const j of [48, 278]) { const q = f.pt[j], a = ax(q); P.push(q[0], q[1], f.fw * .13, 0); M.push((a[0] - q[0]) * .2 * nose * f.front, (a[1] - q[1]) * .2 * nose * f.front); } // 鼻翼往中间收
+        const q = f.pt[152]; P.push(q[0] - up[0] * f.fh * .03, q[1] - up[1] * f.fh * .03, f.fw * .25, 0); M.push(-up[0] * f.fh * .045 * chin * f.front, -up[1] * f.fh * .045 * chin * f.front); } // 下巴拉长一点
     }
-    if (f && shape) { const c = f.pt[168], up = [(f.pt[10][0] - f.pt[152][0]) / f.fh, (f.pt[10][1] - f.pt[152][1]) / f.fh], ax = q => { const t = (q[0] - c[0]) * up[0] + (q[1] - c[1]) * up[1]; return [c[0] + up[0] * t, c[1] + up[1] * t]; };
-      for (const j of [48, 278]) { const q = f.pt[j], a = ax(q); P.push(q[0], q[1], f.fw * .13, 0); M.push((a[0] - q[0]) * .2 * nose * f.front, (a[1] - q[1]) * .2 * nose * f.front); } // 鼻翼往中间收
-      const q = f.pt[152]; P.push(q[0] - up[0] * f.fh * .03, q[1] - up[1] * f.fh * .03, f.fw * .25, 0); M.push(-up[0] * f.fh * .045 * chin * f.front, -up[1] * f.fh * .045 * chin * f.front); } // 下巴拉长一点
     const nP = P.length / 4; while (P.length < 64) P.push(0, 0, 1, 0); while (M.length < 32) M.push(0, 0); while (E.length < 8) E.push(0, 0, 1, 0);
     const long = clamp(Math.max(frame.w, frame.h), Math.min(1600, max), max < 1600 ? max : Math.max(2800, max)), q = long / Math.max(frame.w, frame.h), OW = Math.round(frame.w * q), OH = Math.round(frame.h * q);
     const ts = tex(img, q < .75); draw('geo', { s: ts, S: [W, H], crop: [frame.x, frame.y, frame.w, frame.h], leg, nP, P, M, nE, E }, { w: OW, h: OH });
     freeT(ts); if (img !== src) img.width = 0; small.width = 0; const t0 = this.denoise(clone(glc, OW, OH)); idle();
-    return Object.assign(await this.analyse(t0, !!rect && !manual), { shot: used, tilt, frame, part: [frame.x / W, frame.y / H, frame.w / W, frame.h / H] });
+    const hz = G.length > 1 ? G.map(h => { const X = v => (v * W - frame.x) / frame.w, Y = v => (v * H - frame.y) / frame.h; return { ...h, x: X(h.x), y: Y(h.y), w: h.w * W / frame.w, h: h.h * H / frame.h, e: [X(h.e[0]), Y(h.e[1])], m: [X(h.m[0]), Y(h.m[1])] }; }).filter(h => h.e[0] > 0 && h.e[0] < 1 && h.e[1] > 0 && h.e[1] < 1) : null;
+    return Object.assign(await this.analyse(t0, !!rect && !manual, hz), { shot: used, tilt, frame, part: [frame.x / W, frame.y / H, frame.w / W, frame.h / H] });
   }
 
   // 先量一下有多少毛点，再决定去多少：白天的照片几乎不动，室内晚上的多去一点
@@ -373,9 +404,11 @@ export class Lab {
   }
 
   // 在裁好的图上再认一次脸和人，生成美颜、抠图蒙版
-  async analyse(t0, scenery = false) {
+  async analyse(t0, scenery = false, heads = null) {
     const OW = t0.width, OH = t0.height, small = clone(t0, OW * 960 / OH, 960), R = scenery ? [] : this.ai.pose(small, true), crew = scenery ? [] : people(R, OW, OH, this.ai.faces(small)); let body = crew[0] && !crew[0].faceOnly ? crew[0] : null;
-    let f = scenery ? null : body ? this.face(t0, { x: body.eye.x, y: body.eye.y + body.d * .4, s: body.d * 9 }) : this.face(t0); const rest = crew.slice(1).map(b => this.face(t0, { x: b.eye.x, y: b.eye.y + b.d * .4, s: b.d * 9 })).filter(Boolean);
+    let f = scenery ? null : body ? this.face(t0, { x: body.eye.x, y: body.eye.y + body.d * .4, s: body.d * 9 }) : this.face(t0); let rest = null; if (heads && !scenery) { // 合照：每张脸都修；曝光以偏亮的那张脸为准，皮肤白的人才不会过曝
+      const c = clone(t0, 192, 192 * OH / OW), x = ctx2(c, 1), z = 192 / OW, lum = q => { const p = x.getImageData(clamp(q.pt[4][0] * z - 1, 0, 189) | 0, clamp(q.pt[4][1] * z - 1, 0, c.height - 3) | 0, 3, 3).data; let s = 0; for (let i = 0; i < 36; i += 4) s += p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11; return s; }, L = this.each(t0, heads).filter(Boolean).map(q => [lum(q), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); if (L.length) { f = L[Math.round((L.length - 1) * .8)]; rest = L.filter(q => q !== f); } }
+    rest ||= crew.slice(1).map(b => this.face(t0, { x: b.eye.x, y: b.eye.y + b.d * .4, s: b.d * 9 })).filter(Boolean); const mid = heads?.length > 1 && f ? [(Math.min(...heads.map(h => h.e[0])) + Math.max(...heads.map(h => h.e[0]))) / 2, heads.reduce((a, h) => a + h.e[1], 0) / heads.length] : null;
     const mh = 1024, k = mh / OH, mw = Math.round(OW * k), A = mk(mw, mh), B = mk(mw, mh), C = mk(mw, mh), a = ctx2(A, 1), b = ctx2(B), c = ctx2(C);
     for (const x of [a, b, c]) { x.fillStyle = '#000'; x.fillRect(0, 0, mw, mh); }
     // 人像抠图
@@ -432,7 +465,7 @@ export class Lab {
     const D = mk(64, 128), dx = ctx2(D), full = body && body.hasFeet && body.footY < OH * .995; dx.fillStyle = '#fff'; dx.fillRect(0, 0, 64, 128);
     if (full) { const y = v => clamp(v / OH, 0, 1), g = dx.createLinearGradient(0, 0, 0, 128), ph = body.footY - body.headTop; const s = [[0, 1], [y(body.footY - ph * .42), 1], [y(body.footY - ph * .2), .5], [y(body.footY - ph * .06), .1], [y(body.footY + ph * .03), .06], [1, .4]]; s.forEach(([p, v]) => g.addColorStop(p, `rgb(${v * 255},${v * 255},${v * 255})`)); dx.fillStyle = g; dx.fillRect(0, 0, 64, 128); }
     let mess = .5; if (body || f) try { const e = body ? body.eye : { x: f.pt[168][0], y: f.pt[168][1] }, dd = body ? body.d : f.fh * .3, z = 448 / Math.max(OW, OH), q = clone(t0, OW * z, OH * z); ctx2(q, 1); mess = ss(.1, .24, clutter(q, { d: dd * z, eye: { x: e.x * z, y: e.y * z } })) * (1 - ss(.08, .35, st.nature)); } catch (e) { console.warn('mess', e.message); } // 背景是乱，还是好看
-    return { t0, body, f, st, fine, mess, side: f ? sideOf(t0, f) : 0, A, B, C, D, alpha, guard, skinL, tone, cast, auto: autoStyle(st), blink: f ? Math.max(f.blend.eyeBlinkLeft || 0, f.blend.eyeBlinkRight || 0) : 0 };
+    return { t0, body, f, st, fine, mess, mid, crew: heads?.length || 0, side: f ? sideOf(t0, f) : 0, A, B, C, D, alpha, guard, skinL, tone, cast, auto: autoStyle(st), blink: f ? Math.max(f.blend.eyeBlinkLeft || 0, f.blend.eyeBlinkRight || 0) : 0 };
   }
 
   render(p, { style = 'auto', amt = .9, beauty = .65, blur = .6, shine = 0, bag = 0, lip = 0 } = {}) {
