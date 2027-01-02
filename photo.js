@@ -1,7 +1,7 @@
 // 暗房：裁切 → 扶正 → 脸型/长腿 → 磨皮补光 → 背景虚化 → 调色。全部在手机上用 WebGL2 完成。
 import { clutter } from './critic.js';
 import { findSpot } from './spot.js';
-import { readBody, pickShot, idealFrame, fitFrame, relax } from './coach.js';
+import { readBody, pickShot, idealFrame, fitFrame, relax, join, together } from './coach.js';
 
 export const STYLES = {
   none: { name: '原色', sat: 1, con: .04, sh: [0, 0, 0], hi: [0, 0, 0], fade: 0, bloom: .04, grain: 0, vig: .04, glow: 0, bw: 0, lift: 0, teal: 0 },
@@ -322,9 +322,11 @@ export class Lab {
     let img = k0 < 1 ? clone(src, W * k0, H * k0) : src;[W, H] = size(img);
     const tilt = straighten ? findTilt(img) : 0; if (tilt) img = rotateFill(img, tilt);
     const k1 = Math.min(1, 960 / Math.max(W, H)), small = clone(img, W * k1, H * k1), crew = people(this.ai.pose(small), W, H, this.ai.faces(small));
-    const body = crew[0] && !crew[0].faceOnly ? crew[0] : null; let frame = { x: 0, y: 0, w: W, h: H }, leg = [0, 1, 1], used = null;
+    const body = crew[0] && !crew[0].faceOnly ? crew[0] : null; let frame = { x: 0, y: 0, w: W, h: H }, leg = [0, 1, 1], used = null, both = null;
     const ok = !!body; if (ok && live && shot === 'full' && !body.hasFeet && body.ankleY < H * .97 && body.ankleY - body.hipY > body.torso * .8) { body.hasFeet = true; body.footY = Math.min(H * .995, Math.max(body.footY, body.ankleY + body.d * 1.3)); } // 长裙盖住脚：刚刚就是照着全身拍的，别裁成半身
-    if (crew.length > 1 && crop) { // 合影：所有人都留在画面里
+    if (crew.length === 2 && crop && live && !crew[1].faceOnly && ok && together(body, crew[1]) && (shot !== 'full' || body.hasFeet)) { // 两个人：照着取景时的格子裁
+      used = shot === 'auto' ? pickShot(body) : shot; both = join(body, crew[1]); frame = fitFrame(idealFrame(both, used, aspect, style), W, H);
+    } else if (crew.length > 1 && crop) { // 合影：所有人都留在画面里
       used = 'group'; const all = f => crew.map(f), t = Math.min(...all(b => b.top - b.d * 1.6)), bt = Math.min(H, Math.max(...all(b => b.hasFeet ? b.footY + b.d : b.hipY + b.torso * .3))), l = Math.min(...all(b => b.minX - b.d * 1.5)), r = Math.max(...all(b => b.maxX + b.d * 1.5)), h = Math.max(bt - t, (r - l) / aspect), w = h * aspect;
       frame = fitFrame({ x: (l + r - w) / 2, y: bt - h, w, h, box: { l, r, t, b: bt } }, W, H);
     } else if (ok && crop) {
@@ -340,7 +342,7 @@ export class Lab {
     // 自带相机拍的照片尊重原来的取景，最多裁到 keep 这个比例
     if (keep && crop) frame = relax(frame, W, H, keep, body, live);
     if (crop && !rect && Math.abs(aspect - .75) > .01) { // 选了别的比例：先往外扩，扩不动再裁
-      let { x, y, w, h } = frame; const cx = body ? mix(x + w / 2, (body.minX + body.maxX) / 2, .7) : x + w / 2, cy = y + h / 2; if (w / h > aspect) h = w / aspect; else w = h * aspect; const k = Math.min(1, W / w, H / h); w *= k; h *= k; y = clamp(cy - h / 2, 0, H - h); if (body) { if (body.headTop - body.d < y) y = Math.max(0, body.headTop - body.d); else if (body.hasFeet && used === 'full' && body.footY + body.d * .6 > y + h) y = Math.min(H - h, body.footY + body.d * .6 - h); }
+      let { x, y, w, h } = frame; const bd = both || body, cx = body ? mix(x + w / 2, (bd.minX + bd.maxX) / 2, .7) : x + w / 2, cy = y + h / 2; if (w / h > aspect) h = w / aspect; else w = h * aspect; const k = Math.min(1, W / w, H / h); w *= k; h *= k; y = clamp(cy - h / 2, 0, H - h); if (body) { if (body.headTop - body.d < y) y = Math.max(0, body.headTop - body.d); else if (body.hasFeet && used === 'full' && body.footY + body.d * .6 > y + h) y = Math.min(H - h, body.footY + body.d * .6 - h); }
       frame = { x: clamp(cx - w / 2, 0, W - w), y, w, h };
     }
     if (rect) { frame = { x: rect.x * W, y: rect.y * H, w: rect.w * W, h: rect.h * H }; leg = [0, 1, 1]; used ||= 'scene'; }

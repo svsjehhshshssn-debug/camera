@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id), el = (t, c, x) => { const e = docum
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
 /* ---------- 设置 ---------- */
-const BASE = { ratio: '3:4', timer: 0, torch: false, grid: true, level: false, touch: false, clip: false, raw: false, fav: 'auto', who: 'auto', direct: false, size: 'std', auto: true };
+const BASE = { ratio: '3:4', timer: 0, torch: false, grid: true, level: false, touch: false, clip: false, raw: false, fav: 'auto', who: 'auto', direct: false, coach: true, strip: false, size: 'std', auto: true };
 export const cfg = (() => { try { return { ...BASE, ...JSON.parse(localStorage.getItem('cp_cfg') || '{}') }; } catch { return { ...BASE }; } })();
 cfg.torch = false; // 补光灯每次打开都是关的，免得突然亮
 export const saveCfg = () => { try { localStorage.setItem('cp_cfg', JSON.stringify(cfg)); } catch { } };
@@ -27,7 +27,7 @@ export const feel = e => { const g = e.accelerationIncludingGravity; if (!g || g
 let felt = !!window.__ios; // 苹果 App 里由手机自己报，不用再问
 export async function startTilt(ask) { // iPhone 要先点允许；安卓不用
   if (felt) return true; const M = window.DeviceMotionEvent; if (!M) return false;
-  if (M.requestPermission) { if (!ask) return false; try { if (await M.requestPermission() !== 'granted') return false; } catch { return false; } }
+  const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1); if (apple && M.requestPermission) { if (!ask) return false; try { if (await M.requestPermission() !== 'granted') return false; } catch { return false; } }
   window.addEventListener('devicemotion', feel); felt = true; return true;
 }
 
