@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id), el = (t, c, x) => { const e = docum
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
 /* ---------- 设置 ---------- */
-const BASE = { ratio: '3:4', timer: 0, torch: false, grid: true, level: false, touch: false, clip: false, raw: false, fav: 'auto', who: 'auto' };
+const BASE = { ratio: '3:4', timer: 0, torch: false, grid: true, level: false, touch: false, clip: false, raw: false, fav: 'auto', who: 'auto', direct: false, size: 'std' };
 export const cfg = (() => { try { return { ...BASE, ...JSON.parse(localStorage.getItem('cp_cfg') || '{}') }; } catch { return { ...BASE }; } })();
 cfg.torch = false; // 补光灯每次打开都是关的，免得突然亮
 export const saveCfg = () => { try { localStorage.setItem('cp_cfg', JSON.stringify(cfg)); } catch { } };

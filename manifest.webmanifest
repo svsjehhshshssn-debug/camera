@@ -6,7 +6,19 @@
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "orientation": "portrait",
+ "orientation": "any",
+ "shortcuts": [
+  {
+   "name": "打开相机",
+   "url": "./#cam",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ],
  "background_color": "#33152f",
  "theme_color": "#170b18",
  "description": "自动构图、自动按快门、自动美颜修图",

@@ -42,7 +42,7 @@ void main(){vec3 c=texture(s,uv).rgb;float a=texture(al,uv).r*person,sk_=texture
  c=1.-(1.-c)*(1.-g*bloom);c=1.-(1.-c)*(1.-vec3(1.,.28,.1)*lum(g)*hal);c=pow(c,vec3(gam));
  c=mix(c,c*c*(3.-2.*c),con*1.6*(1.-.45*sk_));float L=lum(c);vec3 t=sh*(1.-smoothstep(0.,.55,L))+hi*smoothstep(.35,.95,L);c+=t*(1.-.5*sk_);
  float gr=max(0.,c.g-max(c.r,c.b)),bu=max(0.,c.b-max(c.r,c.g));c+=(vec3(-.2,-.32,.12)*gr+vec3(-.18,.14,0.)*bu)*teal*1.5*(1.-max(sk_,a*.4));
- c=mix(vec3(lum(c)),c,1.+(sat-1.)*(1.-.45*sk_));c=mix(c,vec3(dot(c,vec3(.4,.5,.1))),bw);c=c*(1.-fade)+fade;
+ c=mix(vec3(lum(c)),c,1.+(sat-1.)*(1.-.45*sk_));c=mix(c,vec3(dot(c,vec3(.4,.5,.1))),bw);if(bw>.5)c+=(sh*(1.-smoothstep(0.,.55,lum(c)))+hi*smoothstep(.35,.95,lum(c)))*bw;c=c*(1.-fade)+fade;
  vec2 v=(uv-mix(vec2(.5),ctr,.45))*vec2(1.,.9);c*=1.-vig*smoothstep(.1,.62,dot(v,v)*1.9);
  float n=h(floor(uv*S/1.7)+.5)+h(floor(uv*S/1.7)+7.7)-1.;c+=n*grain*(1.-.55*abs(2.*lum(c)-1.));o=vec4(clamp(c,0.,1.),1.);}`,
   cut: `uniform sampler2D s,al;void main(){o=vec4(texture(s,uv).rgb,smoothstep(.04,.96,texture(al,uv).r));}`
@@ -78,11 +78,48 @@ pro: { name: '专业大片', bgDark: .1, bgSat: 1.05, tint: [.95, .99, 1.05], ti
   instant: { name: '立拍相纸', tint: [.98, 1.03, .93], tintK: .25, key: .36, rim: .2, blur: .45, con: .15, clar: .2, hdr: .3, sat: .93, sh: [0, .014, .024], hi: [.034, .022, -.02], fade: .046, bloom: .32, hal: .1, grain: .026, vig: .28, gam: .95 },
   noir: { name: '浓黑白', bgDark: .5, key: .85, rim: .8, rimC: [1, 1, 1], blur: .9, con: .42, clar: .55, hdr: .2, sat: 0, bw: 1, fade: .002, bloom: .1, grain: .036, vig: .34 },
   soft: { name: '柔光黑白', bgDark: -.04, lift: .24, key: .34, rim: .3, rimC: [1, 1, 1], blur: .8, con: .06, clar: .2, hdr: .5, sat: 0, bw: 1, fade: .036, bloom: .36, grain: .016, vig: .06, gam: .94 },
-  mono: { name: '黑白人像', bgDark: .42, key: .7, rim: .6, rimC: [1, 1, 1], blur: .9, con: .24, clar: .45, hdr: .3, sat: 0, bw: 1, fade: .012, bloom: .14, grain: .024, vig: .26 }
+  mono: { name: '黑白人像', bgDark: .42, key: .7, rim: .6, rimC: [1, 1, 1], blur: .9, con: .24, clar: .45, hdr: .3, sat: 0, bw: 1, fade: .012, bloom: .14, grain: .024, vig: .26 },
+  // ---- 人像
+  peach: { name: '蜜桃', lift: .1, tint: [1.06, .99, .95], tintK: .18, key: .1, rim: .06, blur: .48, con: .06, clar: .16, hdr: .32, sat: 1.03, sh: [.014, .004, .008], hi: [.024, .008, -.002], fade: .018, bloom: .16, grain: .004, vig: .03, face: .02 },
+  cream: { name: '冷白皮', lift: .1, tint: [.97, 1, 1.05], tintK: .16, key: .08, rim: .05, blur: .46, con: .07, clar: .18, hdr: .34, sat: .93, sh: [-.002, .004, .014], hi: [-.004, .004, .012], fade: .014, bloom: .14, grain: .003, vig: .03, face: .04 },
+  rose: { name: '玫瑰豆沙', bgDark: .05, tint: [1.05, .97, .98], tintK: .2, key: .12, rim: .08, blur: .5, con: .1, clar: .2, hdr: .26, sat: .95, sh: [.014, .001, .01], hi: [.018, .006, .002], fade: .018, bloom: .14, grain: .008, vig: .09 },
+  glow: { name: '柔光人像', lift: .12, tint: [1.03, 1, .96], tintK: .14, key: .1, rim: .12, blur: .6, con: .03, clar: .08, hdr: .3, sat: .97, sh: [.01, .006, .006], hi: [.014, .008, -.004], fade: .02, bloom: .38, hal: .05, grain: .003, vig: .04, face: .02 },
+  grey: { name: '高级灰', bgSat: .82, tint: [.98, 1, 1.02], tintK: .12, key: .12, rim: .06, blur: .46, con: .12, clar: .22, hdr: .28, sat: .8, sh: [0, .003, .008], hi: [.004, .003, 0], fade: .024, bloom: .1, grain: .008, vig: .1 },
+  // ---- 胶片
+  sun200: { name: '日光负片', tint: [1.04, 1.02, .9], tintK: .18, key: .1, blur: .4, con: .12, clar: .24, hdr: .3, sat: 1.05, sh: [-.002, .012, .008], hi: [.024, .018, -.016], fade: .022, bloom: .14, hal: .05, grain: .024, vig: .08, teal: .1 },
+  portra: { name: '柔肤负片', lift: .08, tint: [1.04, 1, .94], tintK: .16, key: .1, rim: .05, blur: .48, con: .04, clar: .15, hdr: .36, sat: .94, sh: [.006, .008, .012], hi: [.02, .012, -.006], fade: .028, bloom: .16, grain: .014, vig: .04 },
+  ekta: { name: '青调正片', bgDark: .06, tint: [.94, 1, 1.03], tintK: .18, key: .12, blur: .4, con: .15, clar: .3, hdr: .3, sat: 1.04, sh: [-.014, .006, .02], hi: [.016, .01, -.01], fade: .012, bloom: .1, grain: .012, vig: .12, teal: .3 },
+  tung: { name: '夜灯负片', tint: [.94, .98, 1.08], tintK: .2, key: .12, rim: .1, blur: .6, con: .1, clar: .24, hdr: .34, sat: 1.04, sh: [-.008, .004, .03], hi: [.03, .012, -.018], fade: .02, bloom: .26, hal: .26, grain: .022, vig: .12 },
+  expire: { name: '过期胶卷', bgSat: .86, tint: [1.05, 1.02, .88], tintK: .26, key: .1, blur: .35, con: .05, clar: .2, hdr: .28, sat: .82, sh: [.02, .004, .022], hi: [.02, .02, -.024], fade: .05, bloom: .18, hal: .1, grain: .036, vig: .16 },
+  summer: { name: '夏日胶卷', lift: .08, tint: [1, 1.01, .97], tintK: .12, key: .1, blur: .4, con: .1, clar: .24, hdr: .34, sat: 1.1, sh: [-.008, .012, .016], hi: [.022, .014, -.014], fade: .02, bloom: .18, hal: .06, grain: .02, vig: .05 },
+  // ---- CCD
+  ccdp: { name: 'CCD 粉调', lift: .08, tint: [1.05, .97, 1.03], tintK: .18, key: .05, rim: 0, blur: .22, con: .12, clar: .26, hdr: .22, sat: 1.02, sh: [.008, -.002, .018], hi: [.018, .002, .01], fade: .018, bloom: .24, grain: .016, vig: .06, face: .03 },
+  ccdg: { name: 'CCD 青绿', tint: [.93, 1.03, 1], tintK: .2, key: .05, rim: 0, blur: .22, con: .14, clar: .28, hdr: .22, sat: 1.02, sh: [-.014, .012, .012], hi: [.004, .012, .002], fade: .016, bloom: .2, grain: .02, vig: .1, face: .02 },
+  ccdn: { name: 'CCD 夜闪', bgDark: .42, bgSat: .9, tint: [.94, .98, 1.1], tintK: .2, key: .03, rim: 0, blur: .18, con: .22, clar: .32, hdr: .08, sat: 1.06, sh: [-.004, 0, .024], hi: [.014, .008, .01], fade: .01, bloom: .22, hal: .1, grain: .03, vig: .28, face: .05 },
+  // ---- 日系
+  soda: { name: '汽水蓝', lift: .18, tint: [.92, 1, 1.08], tintK: .24, key: .08, blur: .4, con: .05, clar: .18, hdr: .4, sat: 1.02, sh: [-.006, .01, .028], hi: [.004, .008, .004], fade: .024, bloom: .2, grain: .006, vig: 0, face: .02 },
+  matcha: { name: '抹茶', lift: .14, tint: [.96, 1.04, .94], tintK: .22, key: .08, blur: .42, con: .04, clar: .17, hdr: .38, sat: .92, sh: [-.002, .016, .008], hi: [.008, .014, -.006], fade: .028, bloom: .18, grain: .01, vig: .02 },
+  snow: { name: '初雪', lift: .2, bgSat: .86, tint: [.97, 1, 1.05], tintK: .18, key: .06, blur: .42, con: .03, clar: .16, hdr: .42, sat: .86, sh: [.002, .006, .016], hi: [0, .004, .01], fade: .024, bloom: .24, grain: .004, vig: 0, face: .03 },
+  // ---- 电影
+  blockb: { name: '青橙大片', bgDark: .14, tint: [.82, .99, 1.07], tintK: .24, key: .16, rim: .14, rimC: [1, .86, .68], blur: .6, con: .14, clar: .28, hdr: .3, sat: 1.02, sh: [-.022, .006, .03], hi: [.032, .012, -.026], fade: .014, bloom: .16, grain: .01, vig: .16, teal: .45 },
+  hknight: { name: '港夜霓虹', bgDark: .08, bgSat: 1.14, tint: [1.02, .96, 1.06], tintK: .16, key: .14, rim: .14, rimC: [1, .6, .66], blur: .6, con: .15, clar: .26, hdr: .32, sat: 1.1, sh: [.008, -.006, .028], hi: [.036, .004, -.01], fade: .016, bloom: .34, hal: .34, grain: .02, vig: .18 },
+  candy: { name: '复古糖果', lift: .08, tint: [1.07, 1, .92], tintK: .22, key: .08, blur: .3, con: .09, clar: .24, hdr: .34, sat: 1.12, sh: [.014, .004, .006], hi: [.02, .014, -.014], fade: .024, bloom: .14, grain: .008, vig: .04 },
+  dusk: { name: '蓝调时刻', bgDark: .1, tint: [.88, .96, 1.14], tintK: .28, key: .14, rim: .12, rimC: [1, .8, .6], blur: .55, con: .11, clar: .22, hdr: .32, sat: .98, sh: [-.012, .002, .034], hi: [.024, .008, -.012], fade: .018, bloom: .2, hal: .08, grain: .01, vig: .14 },
+  drama: { name: '剧情片', bgDark: .16, bgSat: .74, tint: [.97, 1.01, .98], tintK: .18, key: .18, rim: .1, blur: .5, con: .17, clar: .32, hdr: .24, sat: .74, sh: [-.006, .006, .008], hi: [.014, .01, -.01], fade: .02, bloom: .1, grain: .018, vig: .2, teal: .2 },
+  // ---- 风景
+  forest: { name: '森林绿', bgSat: .96, key: .1, blur: .3, con: .12, clar: .34, hdr: .46, sat: 1, sh: [-.014, .01, .008], hi: [.014, .014, -.014], fade: .012, bloom: .1, grain: .008, vig: .12, teal: .5 },
+  ocean: { name: '海岛蓝', lift: .08, tint: [.94, 1.01, 1.06], tintK: .12, key: .1, blur: .3, con: .11, clar: .3, hdr: .44, sat: 1.12, sh: [-.016, .006, .022], hi: [.012, .01, -.004], fade: .008, bloom: .12, grain: .004, vig: .05, teal: .3 },
+  autumn: { name: '秋日橘', tint: [1.1, 1, .84], tintK: .18, key: .12, blur: .35, con: .12, clar: .3, hdr: .36, sat: 1.06, sh: [.01, 0, -.002], hi: [.036, .014, -.03], fade: .014, bloom: .14, grain: .008, vig: .1 },
+  sunset: { name: '晚霞', bgSat: 1.14, tint: [1.1, .95, .96], tintK: .2, key: .14, rim: .16, rimC: [1, .74, .5], blur: .4, con: .12, clar: .26, hdr: .4, sat: 1.1, sh: [.012, -.006, .024], hi: [.04, .008, -.022], fade: .01, bloom: .2, hal: .08, grain: .006, vig: .12 },
+  city: { name: '城市冷灰', bgSat: .8, tint: [.95, 1, 1.05], tintK: .16, key: .12, blur: .35, con: .16, clar: .38, hdr: .34, sat: .84, sh: [-.01, .002, .016], hi: [.006, .006, .002], fade: .012, bloom: .08, grain: .01, vig: .14, teal: .15 },
+  // ---- 黑白
+  silver: { name: '银盐黑白', bgDark: .12, key: .2, rim: .14, rimC: [1, 1, 1], blur: .5, con: .2, clar: .36, hdr: .28, sat: 0, bw: 1, fade: .014, bloom: .1, grain: .04, vig: .18 },
+  bwwarm: { name: '暖调黑白', bgDark: .06, key: .16, rim: .1, rimC: [1, 1, 1], blur: .5, con: .12, clar: .28, hdr: .34, sat: 0, bw: 1, warm: 1, sh: [.014, .006, -.006], hi: [.02, .01, -.014], fade: .026, bloom: .16, grain: .02, vig: .12 }
 };
 // 所有风格统一收着用：一眼看上去是好照片，不是滤镜
 const CALM = { bgDark: .45, tintK: .7, lift: .55, key: .28, rim: .28, blur: .52, con: .6, clar: .5, hdr: .45, sun: .55, haze: .55, bloom: .65, vig: .55, grain: .65, hal: .7, teal: .7 };
-for (const [k, L] of Object.entries(LOOKS)) if (!['clean', 'pro', 'ccd', 'ccdc', 'ccdw', 'slide', 'nega', 'chrome', 'gold'].includes(k)) for (const q in CALM) if (q in L && !(L.bw && q === 'con')) L[q] *= CALM[q];
+const OLD = ['golden', 'cinema', 'airy', 'film', 'milk', 'skin', 'green', 'vivid', 'sea', 'pink', 'coffee', 'neon', 'faded', 'instant', 'noir', 'soft', 'mono'];
+for (const [k, L] of Object.entries(LOOKS)) if (OLD.includes(k)) for (const q in CALM) if (q in L && !(L.bw && q === 'con')) L[q] *= CALM[q];
 
 /** 按场景推荐三种，第一种就是拍完直接用的 */
 export const rankLooks = p => { // 第一种直接用：有层次、人突出、皮肤自然
@@ -90,13 +127,15 @@ export const rankLooks = p => { // 第一种直接用：有层次、人突出、
   if (s.nature > .25) return s.bgMean > .55 ? ['pro', 'airy', 'green'] : ['pro', 'green', 'film']; if (s.warm < .86) return ['pro', 'sea', 'clean'];
   return s.bgMean > .55 ? ['pro', 'milk', 'clean'] : ['pro', 'skin', 'cinema'];
 };
+/** 分类 */
+export const CATS = [['人像', ['pro', 'clean', 'milk', 'skin', 'peach', 'cream', 'rose', 'glow', 'grey', 'pink']], ['胶片', ['film', 'portra', 'sun200', 'gold', 'nega', 'chrome', 'ekta', 'green', 'summer', 'tung', 'expire', 'faded', 'instant']], ['CCD', ['ccd', 'ccdc', 'ccdw', 'ccdp', 'ccdg', 'ccdn']], ['日系', ['airy', 'soda', 'sea', 'matcha', 'snow']], ['电影', ['cinema', 'blockb', 'golden', 'dusk', 'hknight', 'neon', 'coffee', 'candy', 'drama']], ['风景', ['slide', 'vivid', 'ocean', 'forest', 'autumn', 'sunset', 'city']], ['黑白', ['mono', 'silver', 'soft', 'bwwarm', 'noir']]];
 /** 喜欢的风格排最前面 */
-export const FAV = { auto: ['自动', []], natural: ['自然', ['pro', 'clean', 'nega']], film: ['胶片', ['skin', 'gold', 'film']], ccd: ['CCD', ['ccd', 'ccdc', 'ccdw']], japan: ['日系', ['airy', 'milk', 'nega']], movie: ['电影', ['cinema', 'chrome', 'golden']], bw: ['黑白', ['mono', 'soft', 'noir']] };
+export const FAV = { auto: ['自动', []], natural: ['自然', ['pro', 'clean', 'nega']], film: ['胶片', ['portra', 'sun200', 'film']], ccd: ['CCD', ['ccd', 'ccdc', 'ccdw']], japan: ['日系', ['airy', 'soda', 'milk']], movie: ['电影', ['blockb', 'dusk', 'golden']], bw: ['黑白', ['mono', 'soft', 'noir']] };
 export const autoLook = p => rankLooks(p)[0];
 
 /** 准备一次，就能快速出所有风格。H 是工作高度：缩略图用小的，成片用大的 */
 export function stage(lab, p, set, H) {
-  const full = lab.render(p, { style: 'none', amt: 0, blur: 0, beauty: set.beauty }), k = Math.min(1, H / full.height), w = Math.round(full.width * k), h = Math.round(full.height * k);
+  const full = lab.render(p, { style: 'none', amt: 0, blur: 0, beauty: set.beauty, shine: set.shine || 0, bag: set.bag || 0, lip: set.lip || 0 }), k = Math.min(1, H / full.height), w = Math.round(full.width * k), h = Math.round(full.height * k);
   const b0 = k < 1 ? mk(w, h) : full; if (k < 1) { const x = ctx2(b0); x.imageSmoothingQuality = 'high'; x.drawImage(full, 0, 0, w, h); full.width = 0; }
   const tmp = [], T = (a, b) => { const t = GL.target(a, b); tmp.push(t); return t; }, X = (c, m) => { const t = GL.tex(c, m); tmp.push(t); return t; };
   const blank = mk(2, 2); ctx2(blank).fillRect(0, 0, 2, 2);
@@ -122,7 +161,7 @@ export function stage(lab, p, set, H) {
 const boke = (q, k, hasFeet) => q.blurs[k] ||= (() => { const t = q.T(q.w / 2, q.h / 2); GL.draw('bokeh', { s: q.half.t, a: q.g, dep: q.dep, px: [1 / q.w, 1 / q.h], R: q.person * q.h * .036 * k * (hasFeet ? .7 : 1) }, t); return t; })();
 
 export function paintLook(q, key, set = {}) {
-  const L = { ...base, ...LOOKS[key] }; if (!q.person && key !== 'slide') Object.assign(L, { bgDark: L.bgDark * .25, tintK: L.tintK * .75, hdr: L.hdr * .5, clar: L.clar * .4, con: L.con * .45, vig: L.vig * .7, sun: L.sun * .5, haze: L.haze * .5 }); const wh = clamp((q.blown - .08) / .2, 0, 1); if (wh) { if (L.bgDark > 0) L.bgDark *= 1 - .9 * wh; L.vig *= 1 - .7 * wh; L.hdr *= 1 - .75 * wh; } // 天空已经过曝成白的：不压暗，压了只会发灰
+  const L = { ...base, ...LOOKS[key] }; if (!q.person && !['slide', 'ocean', 'forest', 'autumn', 'sunset', 'city'].includes(key)) Object.assign(L, { bgDark: L.bgDark * .25, tintK: L.tintK * .75, hdr: L.hdr * .5, clar: L.clar * .4, con: L.con * .45, vig: L.vig * .7, sun: L.sun * .5, haze: L.haze * .5 }); const wh = clamp((q.blown - .08) / .2, 0, 1); if (wh) { if (L.bgDark > 0) L.bgDark *= 1 - .9 * wh; L.vig *= 1 - .7 * wh; L.hdr *= 1 - .75 * wh; } // 天空已经过曝成白的：不压暗，压了只会发灰
   const amt = clamp((set.amt ?? .8) / .8, 0, 1.25); for (const k of ['con', 'fade', 'bloom', 'grain', 'vig', 'teal', 'hal']) L[k] *= amt; for (const k of ['sh', 'hi']) L[k] = L[k].map(v => v * amt); L.sat = 1 + (L.sat - 1) * amt; L.gam = 1 + (L.gam - 1) * amt; L.bw = Math.min(1, L.bw * amt * 1.25); // 强度拉到 0 就是原来的颜色
   const { w, h, head, side } = q, sx = clamp(head[0] + side * (.2 + head[2] * .55), .04, .96), sun = [sx, 1 - clamp(head[1] - head[2] * .55, .04, .9)];
   const a = q.T(w, h), rel = (x, y) => [x, y], near = clamp((head[2] - .07) / .13, 0, 1), bk = boke(q, +(clamp(L.blur * (.35 + .65 * near) * (set.blur ?? .6) / .6, 0, 1.5)).toFixed(2), !!q.feet);
