@@ -374,7 +374,7 @@ export class Lab {
     const mh = 1024, k = mh / OH, mw = Math.round(OW * k), A = mk(mw, mh), B = mk(mw, mh), C = mk(mw, mh), a = ctx2(A, 1), b = ctx2(B), c = ctx2(C);
     for (const x of [a, b, c]) { x.fillStyle = '#000'; x.fillRect(0, 0, mw, mh); }
     // 人像抠图
-    let alpha = null, guard = null;
+    let alpha = null, guard = null, fine = false;
     if (body || f) {
       const S = this.ai.seg(small), Q = R.mask, w = 640, h = Math.round(w * OH / OW), gi = clone(t0, w, h), d = ctx2(gi, 1).getImageData(0, 0, w, h).data, I = new Float32Array(w * h), p = new Float32Array(w * h), both = new Float32Array(w * h);
       const pick = (S, x, y) => { const u = x / (w - 1) * (S.w - 1), v = y / (h - 1) * (S.h - 1), x0 = u | 0, y0 = v | 0, x1 = Math.min(x0 + 1, S.w - 1), y1 = Math.min(y0 + 1, S.h - 1), fx = u - x0, fy = v - y0; return mix(mix(S.data[y0 * S.w + x0], S.data[y0 * S.w + x1], fx), mix(S.data[y1 * S.w + x0], S.data[y1 * S.w + x1], fx), fy); };
@@ -382,7 +382,7 @@ export class Lab {
         const i = y * w + x, a = pick(S, x, y), b = Q ? ss(.35, .8, pick(Q, x, y)) : a; p[i] = Math.max(a, b); both[i] = Math.min(a, b);
         I[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255;
       }
-      const M = this.ai.matte ? await this.ai.matte(t0).catch(() => null) : null; let g;
+      const M = this.ai.matte ? await this.ai.matte(t0).catch(() => null) : null; let g; fine = !!M;
       if (M) { // 发丝级抠图为主；它偶尔漏掉手脚，用人体模型的内部区域补上
         const core = box(both, w, h, 11); g = new Float32Array(w * h);
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, m = pick(M, x, y); g[i] = Math.max(m, ss(.96, .999, core[i])); p[i] = Math.max(m, p[i] * (m > .03 ? .6 : 0)); }
@@ -393,6 +393,7 @@ export class Lab {
     }
     if (alpha && f && !body) { const q = ctx2(clone(alpha, 64, 85), 1).getImageData(clamp(f.pt[168][0] / OW * 64 - 3, 0, 57) | 0, clamp(f.pt[168][1] / OH * 85 - 3, 0, 78) | 0, 7, 7).data; let m = 0; for (let i = 0; i < q.length; i += 4) m += q[i]; if (m / 49 < 120) { f = alpha = guard = null; } } // 食物、花纹被误认成脸：抠图对不上就不算人
     if (alpha && f && (f.fh > OH * .72 || f.fw > OW * .72)) for (const q of [alpha, guard]) { const x = ctx2(q); x.fillStyle = '#fff'; x.fillRect(0, 0, q.width, q.height); } // 整张都是脸：不分背景，免得边缘出瑕疵
+    if (alpha && f) for (const q of [f, ...rest]) for (const c of [alpha, guard]) { const x = ctx2(c), z = c.width / OW; x.save(); x.fillStyle = '#fff'; x.filter = 'none'; x.beginPath(); const cx = OVAL.reduce((s, j) => s + q.pt[j][0], 0) / OVAL.length, cy = OVAL.reduce((s, j) => s + q.pt[j][1], 0) / OVAL.length; OVAL.forEach((j, i) => { const X = (cx + (q.pt[j][0] - cx) * .94) * z, Y = (cy + (q.pt[j][1] - cy) * .95) * z; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.fill(); x.restore(); } // 脸和下巴一定算人：抠图漏掉一块，那块就会被当成背景压暗、糊掉
     const st = stats(t0, alpha); let skinL = .6, tone = [0, 0, 0], cast = 0;
     if (f) {
       const main = f;
@@ -425,7 +426,7 @@ export class Lab {
     // 景深：脚边的地面清楚，越远越虚
     const D = mk(64, 128), dx = ctx2(D), full = body && body.hasFeet && body.footY < OH * .995; dx.fillStyle = '#fff'; dx.fillRect(0, 0, 64, 128);
     if (full) { const y = v => clamp(v / OH, 0, 1), g = dx.createLinearGradient(0, 0, 0, 128), ph = body.footY - body.headTop; const s = [[0, 1], [y(body.footY - ph * .42), 1], [y(body.footY - ph * .2), .5], [y(body.footY - ph * .06), .1], [y(body.footY + ph * .03), .06], [1, .4]]; s.forEach(([p, v]) => g.addColorStop(p, `rgb(${v * 255},${v * 255},${v * 255})`)); dx.fillStyle = g; dx.fillRect(0, 0, 64, 128); }
-    return { t0, body, f, st, side: f ? sideOf(t0, f) : 0, A, B, C, D, alpha, guard, skinL, tone, cast, auto: autoStyle(st), blink: f ? Math.max(f.blend.eyeBlinkLeft || 0, f.blend.eyeBlinkRight || 0) : 0 };
+    return { t0, body, f, st, fine, side: f ? sideOf(t0, f) : 0, A, B, C, D, alpha, guard, skinL, tone, cast, auto: autoStyle(st), blink: f ? Math.max(f.blend.eyeBlinkLeft || 0, f.blend.eyeBlinkRight || 0) : 0 };
   }
 
   render(p, { style = 'auto', amt = .9, beauty = .65, blur = .6, shine = 0, bag = 0, lip = 0 } = {}) {
