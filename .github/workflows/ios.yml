@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: 放进网页程序
         run: |
-          mkdir -p www out && cd .. && for f in *.js index.html title.woff2 icon-192.png models vendor voice; do cp -R "$f" ios/www/; done && rm -f ios/www/sw.js && du -sh ios/www
+          mkdir -p www out && cd .. && for f in *.js index.html title.woff2 hand.woff2 hand-OFL.txt icon-192.png models vendor voice; do cp -R "$f" ios/www/; done && rm -f ios/www/sw.js && du -sh ios/www
       - name: 工程
         run: brew install xcodegen >/dev/null 2>&1; xcodegen generate && xcodebuild -version
       - name: 打包给 iPhone

@@ -83,7 +83,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
     </div>
     <button class="link" id="ownP" aria-expanded="false" aria-controls="places">想自己选拍法</button>
     <div id="places" role="group" aria-label="拍照地点" hidden></div>
-    <small id="ver">3.7 版</small>
+    <small id="ver">3.8 版</small>
     <small id="note">照片只在这台手机上处理，不会上传。</small>
     <small id="add" hidden>想像 App 一样用：点 Safari 的分享按钮，选“添加到主屏幕”。</small>
   </div>
@@ -153,6 +153,12 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #cropC{flex:1;min-height:0;width:100%;touch-action:none;cursor:grab}#cropR button,#colR button{flex:none;min-height:42px;padding:0 15px;border-radius:21px;background:#2a1529;font-size:15px;color:#fff3ea}#cropR button[aria-pressed=true],#colR button[aria-pressed=true]{background:#ffdccf;color:#4a1420;font-weight:700}
 .rg{display:flex;align-items:center;gap:12px;padding:10px 18px 0}.rg button{width:46px;min-height:46px;padding:0;display:grid;place-items:center;border-radius:50%;background:#2a1529;flex:none}.rg button .i{transform:scaleX(-1)}.rg input{flex:1}.rg output{width:46px;text-align:right;font-variant-numeric:tabular-nums}
 #col .cv{flex:1;min-height:0;display:grid;place-items:center;padding:14px}#colC{max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:4px}#colR{justify-content:center}#colS button{flex:none;width:58px;height:74px;min-height:0;padding:0;border-radius:9px;background:#2a1529 center/cover;position:relative}#colS button[aria-pressed=true]{box-shadow:0 0 0 3px var(--hot)}#colS span{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--hot);color:var(--on);font-size:13px;font-weight:700;line-height:22px}
+#scB{position:absolute;left:10px;top:10px;z-index:2;min-height:38px;padding:0 14px;border-radius:19px;background:#2a1529dd;font-size:15px;font-weight:650;color:#fff3ea}#scB b{color:#ffb79f;font-size:18px;margin-right:3px;font-variant-numeric:tabular-nums}#scB.bad b{color:#ffd66b}
+#era .cv,#card .cv{flex:1;min-height:0;display:grid;place-items:center;padding:14px;position:relative}#eraC,#cardC{max-width:100%;max-height:100%;min-height:0;border-radius:4px;touch-action:none}#cardC{box-shadow:0 10px 40px #0009}#eraR,#cardR{justify-content:safe center}#eraR button,#cardR button{min-height:42px;padding:0 15px;border-radius:21px;background:#2a1529;font-size:15px;color:#fff3ea}#eraR button[aria-pressed=true],#cardR button[aria-pressed=true]{background:#ffdccf;color:#4a1420;font-weight:700}#eraR button:disabled{opacity:.4}
+#eraW{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,80%);padding:18px 20px;border-radius:18px;background:#2a1529f2;text-align:center;font-size:16px}#eraW[hidden]{display:none}#eraW i{display:block;height:8px;margin-top:12px;border-radius:4px;background:#4d2f4a;overflow:hidden}#eraW u{display:block;height:100%;width:0;border-radius:4px;background:var(--hot);transition:width .3s}
+#pck header{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 0 18px;font-size:19px}#pck p{text-align:left;padding:0 18px;line-height:1.45}#pckL{flex:1;min-height:0;overflow-y:auto;padding:4px 14px 10px;-webkit-overflow-scrolling:touch}#pckL h3{margin:16px 4px 8px;font-size:16px;font-weight:650}#pckL h3 small{font-size:14px;font-weight:400;color:var(--dim);margin-left:8px}#pckL .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+#pckL button{position:relative;min-height:0;padding:0;border-radius:12px;overflow:hidden;background:#2a1529;text-align:left;display:block}#pckL button i{display:block;aspect-ratio:3/4;background:center/cover}#pckL button span{display:block;padding:7px 9px 9px;font-size:13px;line-height:1.3;color:var(--dim);min-height:50px}#pckL button span b{color:#fff3ea;font-size:16px;font-variant-numeric:tabular-nums}#pckL button em{position:absolute;right:7px;top:7px;width:30px;height:30px;border-radius:50%;background:#0d060eb5;border:2px solid #fff;display:grid;place-items:center;font-style:normal}#pckL button em svg{width:17px;height:17px;display:none}#pckL button[aria-pressed=true] em{background:#d8402a}#pckL button[aria-pressed=true] em svg{display:block}#pckL button[aria-pressed=true] i{opacity:.42}#pckL button .top{position:absolute;left:7px;top:7px;padding:4px 8px;min-height:0;border-radius:9px;background:#ffdccf;color:#6d1a0c;font-size:12px;font-weight:700;line-height:1.1}
+#card .in{display:grid;gap:8px;padding:12px 14px 0;max-width:560px;width:100%;margin:0 auto}#card input{width:100%;min-height:46px;border:0;border-radius:12px;padding:0 14px;background:#2a1529;color:#fff3ea;font:inherit;font-size:16px}#card input::placeholder{color:#a98ba3}#styles .tool i{display:grid;place-items:center;background:#2a1529}#styles .tool i .i{position:static;margin:0;width:32px;height:32px}
 #mov{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0d060e}#mov[hidden]{display:none}#movB{position:absolute;left:10px;bottom:12px;min-height:44px;padding:0 16px;border-radius:22px;background:#2a1529d9;font-size:15px}#colB{padding:0 12px;color:#ffb79f;font-weight:600}#guide svg{width:100%;height:auto;display:block}
 #big{position:fixed;inset:0;z-index:9;background:#170b18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}#big svg{max-height:78%;max-width:100%;border-radius:16px}#big p{margin:0;font-size:22px;font-weight:650;text-align:center;line-height:1.35}
 @media(min-width:700px) and (orientation:landscape){#plan .m{max-width:760px}}
@@ -216,9 +222,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 <section id="view" class="v" hidden>
   <header>
     <button class="ic" id="back" aria-label="返回"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="cnt"></span>
-    <button id="all" hidden></button><button id="colB" hidden>拼图</button><button class="ic" id="del" aria-label="删除这张"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/></svg></button>
+    <button id="all" hidden></button><button class="ic" id="del" aria-label="删除这张"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/></svg></button>
   </header>
-  <div id="pw"><img id="img" alt="修好的照片"><div id="busy" role="status" hidden>正在出片…</div><button id="cmp">按住看原图</button><video id="mov" playsinline loop muted hidden></video><button id="movB" hidden>动态</button></div>
+  <div id="pw"><img id="img" alt="修好的照片"><button id="scB" hidden></button><div id="busy" role="status" hidden>正在出片…</div><button id="cmp">按住看原图</button><video id="mov" playsinline loop muted hidden></video><button id="movB" hidden>动态</button></div>
   <div id="adv" role="status" hidden></div>
   <div class="row" id="cats" role="group" aria-label="滤镜分类" hidden></div>
   <div class="row" id="styles" role="group" aria-label="风格"></div>
@@ -235,6 +241,24 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
   <div class="row" id="cropR" role="group" aria-label="画面比例"></div>
   <div class="rg"><button id="cropT" aria-label="旋转九十度"><svg class="i" viewBox="0 0 24 24"><path d="M5 11a7 7 0 1 1 2 6M5 6v5h5"/></svg></button><input id="cropA" type="range" min="-15" max="15" step=".5" aria-label="拉直"><output id="cropV"></output></div>
   <div class="ok"><button class="big sec" id="cropX">取消</button><button class="big pri" id="cropO">用这个</button></div>
+</section>
+<section id="era" class="ed" hidden>
+  <div class="cv"><canvas id="eraC" aria-label="点一下路人，或者用手指涂"></canvas><div id="eraW" role="status" hidden><b></b><i><u></u></i></div></div>
+  <p id="eraM" role="status"></p>
+  <div class="row" id="eraR" role="group" aria-label="怎么涂"></div>
+  <div class="ok"><button class="big sec" id="eraX">取消</button><button class="big pri" id="eraO">擦掉</button></div>
+</section>
+<section id="pck" class="ed" hidden>
+  <header><b id="pckT">挑照片</b><button class="ic" id="pckX" aria-label="关闭"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <p id="pckM" role="status"></p>
+  <div id="pckL"></div>
+  <div class="ok"><button class="big sec" id="pckS">保存留下的</button><button class="big pri" id="pckD">删掉</button></div>
+</section>
+<section id="card" class="ed" hidden>
+  <div class="cv"><canvas id="cardC"></canvas></div>
+  <div class="row" id="cardR" role="group" aria-label="卡片样式"></div>
+  <div class="in"><input id="cardP" maxlength="18" autocomplete="off" enterkeyhint="done" placeholder="地点，比如：太白湖" aria-label="地点"><input id="cardS" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="想说的话（可以不写）" aria-label="想说的话"></div>
+  <div class="ok"><button class="big sec" id="cardX">取消</button><button class="big pri" id="cardO">做成卡片</button></div>
 </section>
 <section id="col" class="ed" hidden>
   <div class="cv"><canvas id="colC"></canvas></div>
