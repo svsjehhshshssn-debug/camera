@@ -31,11 +31,13 @@ void main(){vec2 as=vec2(S.x/S.y,1.);vec4 F=texture(f,uv);float a=F.a*person;vec
  vec3 x=mix(b,c,a);x+=(texture(s,uv).rgb-mix(fi_,F.rgb,a))*smoothstep(.03,.35,a); // 衣服边缘以原图为准，不漏出背景的亮边
  x=scr(x,glow*sunK*.3*(1.-.5*a)+hazeC*hazeK*(.25+.75*exp(-d*.9))*(1.-.62*a));
  o=vec4(x,1.);}`,
-  finish: `uniform sampler2D s,bl,al,sk,cl,fi;uniform vec2 S,ctr;uniform float clar,hdr,con,sat,fade,bloom,grain,vig,bw,teal,hal,person,gam;uniform vec3 sh,hi;
+  finish: `uniform sampler2D s,bl,al,sk,cl,fi;uniform vec2 S,ctr;uniform float clar,hdr,con,sat,fade,bloom,grain,vig,bw,teal,hal,person,gam,ex,fr;uniform vec3 sh,hi;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){vec3 c=texture(s,uv).rgb;float a=texture(al,uv).r*person,sk_=texture(sk,uv).r*person;vec3 g=texture(bl,uv).rgb;
  // 提暗部、压亮部，再加一点层次感
  vec3 lo=texture(cl,uv).rgb;float am=smoothstep(.1,.9,a);float ll=mix(max(lum(lo),lum(texture(fi,uv).rgb)*.9),lum(lo),am);lo=mix(mix(c,lo,.25),lo,am);c*=mix(1.,clamp(pow(.46/max(ll,.05),.3),.8,1.55),hdr);c+=(texture(s,uv).rgb-lo)*clar*(.45+.55*a)*(1.-.62*sk_);c=clamp(c,0.,1.);
+ // 给人补光：脸最多、身上其次、背景一点点，像旁边有人举着反光板
+ if(ex<.999){float fd=length((uv-ctr)*vec2(S.x/S.y,1.))/fr,e=pow(ex,mix(.3,.72,a)+.28*a*exp(-fd*fd));if(a<.5)e=max(e,.86);float l0=lum(c);vec3 q=pow(c,vec3(e));q=mix(vec3(lum(q)),q,1.+.55*(1.-e));c=mix(c,q,smoothstep(.02,.34,l0));}
  c=1.-(1.-c)*(1.-g*bloom);c=1.-(1.-c)*(1.-vec3(1.,.28,.1)*lum(g)*hal);c=pow(c,vec3(gam));
  c=mix(c,c*c*(3.-2.*c),con*1.6*(1.-.45*sk_));float L=lum(c);vec3 t=sh*(1.-smoothstep(0.,.55,L))+hi*smoothstep(.35,.95,L);c+=t*(1.-.5*sk_);
  float gr=max(0.,c.g-max(c.r,c.b)),bu=max(0.,c.b-max(c.r,c.g));c+=(vec3(-.2,-.32,.12)*gr+vec3(-.18,.14,0.)*bu)*teal*1.5*(1.-max(sk_,a*.4));
@@ -102,7 +104,8 @@ export function stage(lab, p, set, H) {
     const c2 = mk(1, 1), y2 = ctx2(c2, 1); const cy = clamp(head[1] + head[2] * 1.9, 0, .9); y2.drawImage(p.t0, W0 * clamp(head[0] - .08, 0, .8), H0 * cy, W0 * .16, H0 * .1, 0, 0, 1, 1); cloth = [...y2.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255);
   }
   const side = freeR >= freeL ? 1 : -1, feet = p.body?.hasFeet && p.body.footY < H0 * .995 ? p.body : null;
-  return { blown: p.st?.blown || 0, w, h, s, al, g, dep, sk, fi, f, a1, a2, half, T, gs, person, head, side, cloth, feet, W0, H0, tmp, blurs: {}, free() { GL.free(...tmp); } };
+  let face = null; if (p.f) { const X = p.f.pt.map(t => t[0] / W0), Y = p.f.pt.map(t => t[1] / H0), x0 = Math.min(...X), y0 = Math.min(...Y), fw = Math.max(...X) - x0, fh = Math.max(...Y) - y0; face = { x: x0 + fw * .22, y: y0 + fh * .2, w: fw * .56, h: fh * .62, goal: Math.min(.635, p.skinL + .3 + .07 * clamp((p.st.bgMean - p.skinL - .1) / .3, 0, 1)) - .04 * clamp((.24 - p.st.bgMean) / .12, 0, 1) }; }
+  return { face, blown: p.st?.blown || 0, w, h, s, al, g, dep, sk, fi, f, a1, a2, half, T, gs, person, head, side, cloth, feet, W0, H0, tmp, blurs: {}, free() { GL.free(...tmp); } };
 }
 
 const boke = (q, k, hasFeet) => q.blurs[k] ||= (() => { const t = q.T(q.w / 2, q.h / 2); GL.draw('bokeh', { s: q.half.t, a: q.g, dep: q.dep, px: [1 / q.w, 1 / q.h], R: q.person * q.h * .036 * k * (hasFeet ? .7 : 1) }, t); return t; })();
@@ -118,7 +121,11 @@ export function paintLook(q, key, set = {}) {
   }, a);
   const br = q.T(w / 8, h / 8); GL.draw('bright', { s: a.t }, br); const bl = q.gs(br.t, w / 8, h / 8, h * .03), bl2 = q.gs(bl.t, w / 8, h / 8, h * .03), out = q.T(w, h);
   const c8 = q.T(w / 8, h / 8); GL.draw('copy', { s: a.t }, c8); const cl = q.gs(c8.t, w / 8, h / 8, h * .028);
-  const fin = { s: a.t, fi: q.fi.t, cl: cl.t, clar: L.clar * amt, hdr: L.hdr * amt, bl: bl2.t, al: q.al, sk: q.sk, S: [w, h], ctr: [head[0], 1 - head[1]], person: q.person, con: L.con, sat: L.sat, fade: L.fade, bloom: L.bloom, grain: L.grain, vig: L.vig, bw: L.bw, teal: L.teal, hal: L.hal, gam: L.gam, sh: L.sh, hi: L.hi };
+  const fin = { s: a.t, fi: q.fi.t, cl: cl.t, clar: L.clar * amt, hdr: L.hdr * amt, bl: bl2.t, al: q.al, sk: q.sk, S: [w, h], ctr: [head[0], 1 - head[1]], person: q.person, con: L.con, sat: L.sat, fade: L.fade, bloom: L.bloom, grain: L.grain, vig: L.vig, bw: L.bw, teal: L.teal, hal: L.hal, gam: L.gam, sh: L.sh, hi: L.hi, ex: 1, fr: Math.max(.05, head[2] * 1.5) };
+  // 修完量一下脸，不够亮就补，再量，直到够亮
+  if (q.face && q.person) { const F = q.face, goal = clamp(F.goal + ((set.face ?? .5) - .5) * .28, .2, .8), sw = Math.round(w / 4), sh2 = Math.round(h / 4), t = q.T(sw, sh2), bw = Math.max(4, Math.min(40, F.w * sw | 0)), bh = Math.max(4, Math.min(48, F.h * sh2 | 0)), m = mk(bw, bh), mx = ctx2(m, 1); let e = 1, prev = null;
+    for (let i = 0; i < 4; i++) { GL.draw('finish', { ...fin, grain: 0, ex: e }, t); GL.draw('copy', { s: t.t }, { w: sw, h: sh2 }); mx.drawImage(GL.canvas, clamp(F.x, 0, .95) * sw, clamp(F.y, 0, .95) * sh2, F.w * sw, F.h * sh2, 0, 0, bw, bh); const d = mx.getImageData(0, 0, bw, bh).data, v = []; for (let k = 0; k < d.length; k += 4) v.push((d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255); v.sort((a, b) => a - b); const now = clamp(v[v.length >> 1], .03, .97); if (Math.abs(now - goal) < .012 || (i === 0 && now > goal)) break; e = clamp(e * Math.pow(Math.log(goal) / Math.log(now), .9), .42, 1); }
+    fin.ex = e; }
   GL.draw('finish', fin, out); GL.draw('copy', { s: out.t }, { w, h }); const c = mk(w, h); ctx2(c).drawImage(GL.canvas, 0, 0);
   return c;
 }

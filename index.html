@@ -81,6 +81,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
       <label class="b big sec" id="vidL" for="vid2"><i></i><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 11 6-3.5v9L15 13z"/></svg><span>录像抓拍</span></label>
       <label class="b big sec" id="pickL" for="pick"><i></i><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><span>选照片修图</span></label>
     </div>
+    <small id="ver">2.2 版</small>
     <small id="note">照片只在这台手机上处理，不会上传。</small>
     <small id="add" hidden>想像 App 一样用：点 Safari 的分享按钮，选“添加到主屏幕”。</small>
   </div>
@@ -90,7 +91,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #cam{display:flex;flex-direction:column;background:#0d060e}
 #cam header{display:flex;align-items:center;gap:6px;padding:6px 10px;min-height:76px}
 .ic{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;flex:none}
-#cue{flex:1;text-align:center;font-size:23px;font-weight:700;line-height:1.2;text-wrap:balance}
+#hd{flex:1;min-width:0;text-align:center}#cue{font-size:22px;font-weight:700;line-height:1.2;text-wrap:balance}#poseT{margin-top:5px;font-size:16px;font-weight:600;line-height:1.3;color:#fff3ea;text-wrap:balance}#poseT b{color:#ffb79f}
 #cue.ok{color:var(--hot)}
 #stage{flex:1;position:relative;overflow:hidden}
 #stage video,#stage canvas{position:absolute;left:0;top:0}
@@ -132,7 +133,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #dots{flex:1;display:flex;gap:6px;justify-content:center}#dots button{min-height:0;width:30px;height:30px;padding:0;border-radius:50%;font-size:14px;color:var(--dim);background:#56294f}#dots button[aria-current=true]{background:var(--ink);color:var(--on);font-weight:700}#dots button.ok{box-shadow:inset 0 0 0 2px #ffb79f}
 #shoot{position:sticky;bottom:0;display:grid;grid-template-columns:1.7fr 1fr;gap:10px;padding:10px 0 14px;background:linear-gradient(transparent,#33152f 22%)}#shoot .big{min-height:56px;margin:0}#shoot .sec{font-size:16px}#shoot.alt{grid-template-columns:1fr 1fr;gap:8px}#shoot.alt .big{min-height:48px}#liveB{grid-column:1/-1;background:var(--hot);display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:16px;padding:0 14px;font-size:18px;font-weight:650;color:var(--on)}
 #ownB{align-self:flex-start;display:flex;align-items:center;font-size:15px;color:#ffe3d6;text-decoration:underline;text-underline-offset:4px;margin:-6px 0}#ownB[hidden]{display:none}
-#guide{position:absolute;left:10px;top:10px;width:92px;padding:0;line-height:0;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #fff;z-index:2}#guide.big{width:210px}#guide svg{width:100%;height:auto;display:block}
+#poseB{position:absolute;left:10px;top:158px;width:104px;min-height:44px;padding:0;border-radius:22px;background:#fff3ea;color:#4a1420;font-size:16px;font-weight:700;z-index:2}#guide.intro~#poseB,#guide.big~#poseB{display:none}#guide{transition:width .3s}#guide.intro{width:min(46%,210px)}
+#guide{position:absolute;left:10px;top:10px;width:104px;padding:0;line-height:0;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #fff;z-index:2}#guide.big{width:210px}#guide svg{width:100%;height:auto;display:block}
 #big{position:fixed;inset:0;z-index:9;background:#170b18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}#big svg{max-height:78%;max-width:100%;border-radius:16px}#big p{margin:0;font-size:22px;font-weight:650;text-align:center;line-height:1.35}
 @media(min-width:700px) and (orientation:landscape){#plan .m{max-width:760px}}
 </style>
@@ -152,10 +154,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 <section id="cam" class="v" hidden>
   <header>
     <button class="ic" id="camX" aria-label="关闭相机"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <div id="cue" role="status">对准她</div>
+    <div id="hd"><div id="cue" role="status">对准她</div><div id="poseT" hidden></div></div>
     <button class="ic" id="snd" aria-label="语音提示" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="m17 10 4 4m0-4-4 4"/></svg></button>
   </header>
-  <div id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="pre"></canvas><canvas id="ov"></canvas><button id="guide" aria-label="照着这样摆，点一下放大" hidden></button><div id="say" hidden></div><div id="zooms" role="group" aria-label="变焦" hidden></div><img id="pop" alt="刚拍好的照片" hidden><div id="flash"></div></div>
+  <div id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="pre"></canvas><canvas id="ov"></canvas><button id="guide" aria-label="照着这样摆，点一下放大" hidden></button><button id="poseB" hidden>换姿势</button><div id="say" hidden></div><div id="zooms" role="group" aria-label="变焦" hidden></div><img id="pop" alt="刚拍好的照片" hidden><div id="flash"></div></div>
   <div id="films" role="group" aria-label="胶片色调"></div>
   <div id="bar">
     <button id="thumb" aria-label="看照片"><span hidden></span></button>
@@ -202,6 +204,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
   <div id="tip" role="status">也可以长按照片，存到手机相册</div>
 </section>
 <script type="module" src="./app.js"></script>
-<script>const old = !!navigator.serviceWorker?.controller; navigator.serviceWorker?.addEventListener('controllerchange', () => { if (old && !document.getElementById('home').hidden) location.reload(); }); navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e));</script>
+<script>const old = !!navigator.serviceWorker?.controller; navigator.serviceWorker?.addEventListener('controllerchange', () => { if (old && !document.getElementById('home').hidden) location.reload(); }); navigator.serviceWorker?.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(e => console.warn(e));</script>
 </body>
 </html>
