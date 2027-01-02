@@ -33,7 +33,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .bar{display:flex;align-items:center;gap:8px}
 .bar button{height:44px}
 .mon{display:flex;align-items:center;font-weight:600;margin-right:auto;margin-left:-8px;white-space:nowrap}
-.mon button{width:38px;display:grid;place-items:center}.mon button:disabled{opacity:.3}
+.mon #mt{width:auto;padding:0 2px;font-weight:600}.mon button{width:38px;display:grid;place-items:center}.mon #mx{width:auto;display:flex;align-items:center;gap:2px;padding:0 6px;font-weight:600}.mon button:disabled{opacity:.3}
 .seg{display:inline-flex;background:#ffffff24;border-radius:8px;padding:3px}
 .seg button{height:38px;padding:0 11px;border-radius:6px;font-size:14px;font-weight:600;white-space:nowrap}
 .seg [aria-pressed=true]{background:#fff;color:#1f3d8c}
@@ -60,7 +60,8 @@ main{max-width:640px;margin:0 auto;padding:0 14px calc(230px + env(safe-area-ins
 .tabs{display:flex;gap:22px;align-items:center;height:56px}
 .tabs button{height:44px;font-size:17px;color:var(--mut);border-bottom:3px solid #0000;font-weight:600}
 .tabs [aria-selected=true]{color:var(--ink);border-color:var(--red)}
-.tabs .ic{margin-left:auto;border:0;color:var(--mut)}
+.tabs .ic{border:0;color:var(--mut);margin-left:-14px}.tabs .pk{margin-left:auto;display:flex;align-items:center;gap:6px;border:0;height:40px;padding:0 12px;border-radius:9px;background:var(--chip);color:var(--ink);font-size:15px;white-space:nowrap}.tabs .pk svg{width:19px;height:19px}.tabs .pk.on{background:var(--cover);color:#fff}
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.qs .b{padding:6px 4px;font-size:16px}
 .find{width:100%;height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 14px;margin-bottom:8px}
 .day{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 6px;border-bottom:2px solid var(--red);font-weight:700}
 .day .num{font-size:19px}.day small{font-weight:400;color:var(--mut);font-size:14px;margin-left:8px}
@@ -117,10 +118,12 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:start;fon
 dialog{border:0;padding:0;background:var(--sheet);color:var(--ink);width:100%;max-width:560px;max-height:88dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow:auto;overscroll-behavior:contain}
 @media(min-width:700px){dialog{margin:auto;border-radius:18px}}
 dialog::backdrop{background:#0b1024a8}
-.in-d{padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
+.in-d{outline:0;padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
 .dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.dh h2{margin:0;font-size:21px}
 label.f{display:block;margin-top:13px;font-size:14px;color:var(--mut);font-weight:600}
 .f input,.f select{display:block;width:100%;height:48px;margin-top:4px;border:1.5px solid var(--mut);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:17px;font-weight:400;appearance:none;-webkit-appearance:none}
+.f input[type=date]{display:flex;align-items:center}
+@media(max-width:350px){.seg button{padding:0 7px;font-size:13px}.tabs{gap:14px}.pk svg{display:none}.cover{padding-right:8px}.bar{gap:2px}}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .act{display:flex;gap:10px;margin-top:20px}
 .b{min-height:50px;border-radius:11px;padding:8px 18px;font-weight:700;font-size:17px;background:var(--chip);flex:1;display:flex;align-items:center;justify-content:center;gap:8px}
@@ -146,7 +149,7 @@ ol{padding-left:22px;margin:8px 0}li{margin:5px 0}
 <body>
 <header class="cover">
   <div class="bar">
-    <div class="mon"><button id="pm"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="mt"></span><button id="nm"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="mon"><button id="pm"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="mt"></button><button id="mx" hidden><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span id="mxt"></span></button><button id="nm"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <div class="seg" id="lang"><button data-l="zh">中文</button><button data-l="en">English</button></div>
     <button class="ic" id="cog"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
   </div>
@@ -156,7 +159,7 @@ ol{padding-left:22px;margin:8px 0}li{margin:5px 0}
   </div>
 </header>
 <main>
-  <div class="tabs" role="tablist"><button role="tab" id="t0" data-t="list"></button><button role="tab" id="t1" data-t="stat"></button><button class="ic" id="fb"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></div>
+  <div class="tabs" role="tablist"><button role="tab" id="t0" data-t="list"></button><button role="tab" id="t1" data-t="stat"></button><button class="pk" id="pk"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10.500h16M8 3v4M16 3v4"/></svg><span id="pkt"></span></button><button class="ic" id="fb"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></div>
   <input class="find" id="find" type="search" autocomplete="off" hidden>
   <div id="view"></div>
 </main>
@@ -167,7 +170,7 @@ ol{padding-left:22px;margin:8px 0}li{margin:5px 0}
     <label class="chip"><span id="cl" class="num"></span><select id="cur"></select></label></div>
   <div class="line"><input id="q" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="go" id="go"></button></div>
 </form>
-<dialog id="dlg"><div class="in-d" id="dbody"></div></dialog>
+<dialog id="dlg"><div class="in-d" id="dbody" tabindex="-1"></div></dialog>
 <div class="hello" id="hello" hidden><div id="hbody"></div></div>
 <div id="toast" role="status"><span></span><button hidden></button></div>
 <script type="module" src="app.js"></script>
