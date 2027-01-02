@@ -18,5 +18,6 @@ while [ $(( $(date +%s) - S )) -lt ${1:-780} ]; do
   grep -q '^js DONE' $OUT/log.txt && break
 done
 xcrun simctl io $D screenshot $OUT/99-end.png >/dev/null 2>&1
+M=~/Library/Developer/CoreSimulator/Devices/$D/data/Media/DCIM; find $M -name 'IMG_*' -newer $OUT/in.jpg | while read -r f; do ls -la "$f"; sips -g pixelWidth -g pixelHeight "$f" 2>/dev/null | tail -2; done > $OUT/album.txt 2>&1; cat $OUT/album.txt
 ls ~/Library/Logs/DiagnosticReports/ | grep -i chupian && cp ~/Library/Logs/DiagnosticReports/*hupian* $OUT/ ; cat $OUT/log.txt
 for f in $OUT/*.png; do sips -Z 1100 $f >/dev/null; done; exit 0

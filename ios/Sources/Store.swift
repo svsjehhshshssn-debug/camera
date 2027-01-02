@@ -69,8 +69,7 @@ enum Album {
     private static func report(_ m: [String: Any], _ r: [String: Any]) {
         #if targetEnvironment(simulator)
         if let p = ProcessInfo.processInfo.environment["CP_OUT"], let b = m["data"] as? String, let d = Data(base64Encoded: b) { try? d.write(to: URL(fileURLWithPath: p).appendingPathComponent((m["name"] as? String ?? "x") )) }
-        let o = PHFetchOptions(); o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]; o.fetchLimit = 3
-        var t = "saved \(r) |"; PHAsset.fetchAssets(with: .image, options: o).enumerateObjects { a, _, _ in t += " \(a.pixelWidth)x\(a.pixelHeight) live=\(a.mediaSubtypes.contains(.photoLive))" }; Log.w(t)
+        Log.w("saved \(r)")
         #endif
     }
     private static func plain(_ d: Data, _ id: String, _ old: URL?, _ done: @escaping ([String: Any]) -> Void) {
@@ -90,7 +89,12 @@ enum LivePair {
         if let o = CGImageSourceCreateWithURL(like as CFURL, nil), let q = CGImageSourceCopyPropertiesAtIndex(o, 0, nil) as? [CFString: Any], var e = q[kCGImagePropertyExifDictionary] as? [CFString: Any] { e.removeValue(forKey: kCGImagePropertyExifPixelXDimension); e.removeValue(forKey: kCGImagePropertyExifPixelYDimension); p[kCGImagePropertyExifDictionary] = e }
         CGImageDestinationAddImageFromSource(t, s, 0, p as CFDictionary)
         guard CGImageDestinationFinalize(t) else { done(nil, nil); return }
-        write(movie, to: mov, key: key, part: part, flip: flip) { ok in done(ok ? jpg : nil, ok ? mov : nil) }
+        write(movie, to: mov, key: key, part: part, flip: flip) { ok in
+            #if targetEnvironment(simulator)
+            if ok { PHLivePhoto.request(withResourceFileURLs: [jpg, mov], placeholderImage: nil, targetSize: .zero, contentMode: .aspectFit) { p, i in Log.w("pair \(String(describing: p?.size)) \(i)") }; Thread.sleep(forTimeInterval: 3) }
+            #endif
+            done(ok ? jpg : nil, ok ? mov : nil)
+        }
     }
     static func tag(_ name: String, _ v: NSCopying & NSObjectProtocol, _ type: String) -> AVMutableMetadataItem { let i = AVMutableMetadataItem(); i.keySpace = .quickTimeMetadata; i.key = name as NSString; i.value = v; i.dataType = type; return i }
 

@@ -2,7 +2,7 @@
 import { feel } from './tools.js';
 export const ios = window.__ios || null;
 const call = (k, d = {}) => window.webkit.messageHandlers.cam.postMessage({ k, ...d }), sleep = ms => new Promise(r => setTimeout(r, ms));
-let cv, cx, on = 0, seen = 0;
+let cv, cx, on = 0, seen = 0, side = 0;
 
 /** 把 <video> 换成画布：苹果相机的画面一张一张画上去，其余程序照旧当它是视频 */
 export function screen(v) {
@@ -10,12 +10,12 @@ export function screen(v) {
   Object.defineProperties(cv, { videoWidth: { get: () => seen ? cv.width : 0 }, videoHeight: { get: () => seen ? cv.height : 0 } }); v.replaceWith(cv); return cv;
 }
 async function pump(me) {
-  let n = 0, bad = 0;
+  let n = 0, bad = 0, k = 0, sum = 0; side ||= 1440;
   while (me === on) {
     if (document.hidden) { await sleep(200); continue; }
     try {
-      const r = await fetch(`/__cam/frame?n=${n}`, { cache: 'no-store' }); if (!r.ok) { await sleep(60); continue; } const b = await createImageBitmap(await r.blob()); if (me !== on) { b.close(); return; }
-      n = +r.headers.get('X-N') || n + 1; bad = 0; const turn = cv.width !== b.width || cv.height !== b.height; if (turn) { cv.width = b.width; cv.height = b.height; } cx.drawImage(b, 0, 0); cv.bmp?.close(); cv.bmp = b; seen++; if (turn) cv.dispatchEvent(new Event('resize'));
+      const t0 = performance.now(), r = await fetch(`/__cam/frame?n=${n}&s=${side}`, { cache: 'no-store' }); if (!r.ok) { await sleep(60); continue; } const b = await createImageBitmap(await r.blob()); if (me !== on) { b.close(); return; }
+      n = +r.headers.get('X-N') || n + 1; bad = 0; const turn = cv.width !== b.width || cv.height !== b.height; if (turn) { cv.width = b.width; cv.height = b.height; } cx.drawImage(b, 0, 0); cv.bmp?.close(); cv.bmp = b; seen++; sum += performance.now() - t0; if (++k === 40) { if (sum / k > 52 && side > 800) side = side > 1080 ? 1080 : 800; k = sum = 0; } if (turn) cv.dispatchEvent(new Event('resize'));
     } catch (e) { if (++bad === 20) console.warn('frame', e.message); await sleep(80); }
   }
 }

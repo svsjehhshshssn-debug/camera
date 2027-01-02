@@ -17,7 +17,7 @@ final class Eye: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     private var wanted = false, liveOn = false
     private let ci = CIContext(options: [.cacheIntermediates: false])
     private let lock = NSLock()
-    private var n = 0, last: Frame?, asked = Date.distantPast
+    private var n = 0, side: CGFloat = 1440, last: Frame?, asked = Date.distantPast
     private var waiting: [(Int, (Frame?) -> Void)] = []
     private var shots: [Int64: Shot] = [:]
     private let motion = CMMotionManager()
@@ -159,8 +159,8 @@ final class Eye: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
 
     // MARK: 取景画面
     /// 要一张比 after 新的画面；还没有就等下一张
-    func frame(after: Int, done: @escaping (Frame?) -> Void) {
-        lock.lock(); asked = Date()
+    func frame(after: Int, side s: Int, done: @escaping (Frame?) -> Void) {
+        lock.lock(); asked = Date(); side = CGFloat(max(640, min(s, 1920)))
         if let l = last, l.n > after { lock.unlock(); done(l); return }
         let old = waiting; waiting = [(after, done)]; lock.unlock()
         old.forEach { $0.1(nil) }
@@ -170,10 +170,10 @@ final class Eye: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         lock.lock(); n += 1; let f = Frame(n: n, data: data); last = f; let w = waiting; waiting = []; lock.unlock(); w.forEach { $0.1(f) }
     }
     func captureOutput(_ output: AVCaptureOutput, didOutput s: CMSampleBuffer, from c: AVCaptureConnection) {
-        lock.lock(); let idle = Date().timeIntervalSince(asked) > 1 && waiting.isEmpty; lock.unlock()
+        lock.lock(); let idle = Date().timeIntervalSince(asked) > 1 && waiting.isEmpty, side = self.side; lock.unlock()
         guard !idle, let b = CMSampleBufferGetImageBuffer(s) else { return }
         autoreleasepool {
-            var im = CIImage(cvPixelBuffer: b); let k = min(1, 1440 / max(im.extent.width, im.extent.height))
+            var im = CIImage(cvPixelBuffer: b); let k = min(1, side / max(im.extent.width, im.extent.height))
             if k < 1 { im = im.transformed(by: CGAffineTransform(scaleX: k, y: k), highQualityDownsample: false) }
             let r = CGRect(x: 0, y: 0, width: im.extent.width.rounded(.down), height: im.extent.height.rounded(.down))
             if let d = ci.jpegRepresentation(of: im.cropped(to: r), colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!, options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.78]) { push(d) }

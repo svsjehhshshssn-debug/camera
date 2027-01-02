@@ -52,7 +52,7 @@ final class Web: UIViewController, WKURLSchemeHandler, WKScriptMessageHandlerWit
     func webView(_ w: WKWebView, start t: WKURLSchemeTask) {
         live.insert(ObjectIdentifier(t)); let u = t.request.url!, q = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems ?? [], v: (String) -> String = { k in q.first { $0.name == k }?.value ?? "" }
         switch u.path {
-        case "/__cam/frame": Eye.shared.frame(after: Int(v("n")) ?? 0) { f in DispatchQueue.main.async { self.send(t, f?.data, "image/jpeg", ["X-N": "\(f?.n ?? 0)"]) } }
+        case "/__cam/frame": Eye.shared.frame(after: Int(v("n")) ?? 0, side: Int(v("s")) ?? 1440) { f in DispatchQueue.main.async { self.send(t, f?.data, "image/jpeg", ["X-N": "\(f?.n ?? 0)"]) } }
         case "/__cam/photo": Eye.shared.photo(max: Int(v("max")) ?? 3600, live: v("live") == "1", quick: v("quick") == "1") { p in DispatchQueue.main.async { self.send(t, p?.data, "image/jpeg", ["X-Id": p?.id ?? "", "X-W": "\(p?.w ?? 0)", "X-H": "\(p?.h ?? 0)", "X-Live": p?.live == true ? "1" : "0"]) } }
         case "/__cam/mov": Store.movie(v("id")) { m in let d = m.flatMap { try? Data(contentsOf: $0) }; DispatchQueue.main.async { self.send(t, d, "video/quicktime", [:]) } }
         default: files.async {
