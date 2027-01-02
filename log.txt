@@ -1,0 +1,69 @@
+js home 0.8s Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148  @-0.0
+js gl WebGL 2.0 max 8192 Apple GPU  @0.0
+js 负数开方 正常=155,127,99,255 负数=0,0,0,255  @1.4
+js SHOT home  @1.4
+js 卡住 1.9s 到 2.3s  @1.4
+js ai 5.8s  @4.9
+js file ok  @4.9
+open  @4.9
+fake ready  @5.1
+js fetch /__cam/frame?n=0&s=1440 253ms  @5.2
+fake photo 5212756  @5.9
+fake film true  @13.9
+js cam 22.2s   @21.4
+js 卡住 16.1s 到 22.2s  @21.4
+js 卡住 4.1s 到 27.6s  @26.8
+js vid CANVAS 1080x1440  @26.8
+js fps 3.0  @29.7
+js 取/解/画 ms 195/342/124 102/159/16 364/163/24 370/593/31  @32.2
+js SHOT cam  @32.2
+js 认场景 装好=true 等了0.3s  @36.2
+js 认场景 528ms street0.33 -0.23 rail0.14  @37.5
+js 38.8s guide/person/back/往后退两步  @38.0
+js 40.3s guide/person/back/把她放进蓝色格子  @39.4
+js 40.7s guide/person/up/把她放进蓝色格子  @39.8
+js 48.0s guide/person//对准了，拿稳  @47.1
+js 49.4s guide/person//让她：想一件最开心的事，笑出来  @48.5
+js 53.2s lock/person//对准了，拿稳  @52.3
+js 53.5s lock/person//构图完成  @52.6
+shutter live=true  @53.0
+js 54.1s shot/person//构图完成  @53.3
+js E INFO: Created TensorFlow Lite XNNPACK delegate for CPU.  @62.8
+js 卡住 9.7s 到 64.9s  @64.0
+js 64.9s shot/person//正在修图…  @64.0
+js 卡住 1.9s 到 66.8s  @65.9
+js 卡住 16.0s 到 82.8s  @82.0
+js 卡住 13.5s 到 99.8s  @99.0
+js item 99.8s {"nid":"1798898786495-967A41","live":true,"px":48771072,"op":12192768,"part":[0,0,1,1],"look":"pro"}  @99.0
+pair Optional((3024.0, 4032.0)) [AnyHashable("PHLivePhotoInfoIsDegradedKey"): 1]  @110.2
+pair Optional((3024.0, 4032.0)) [AnyHashable("PHLivePhotoInfoCancelledKey"): 0]  @110.2
+saved ["ok": true, "live": true, "raw": true]  @115.2
+js autosaved true 116.2s  @115.3
+js SHOT view  @115.4
+js 卡住 4.5s 到 121.4s  @120.6
+js tip 已经在手机相册里了（拍到 4877 万，成片 1219 万像素）  @120.6
+js 卡住 156.1s 到 289.3s  @324.9
+js SHOT live  @358.4
+js 卡住 84.8s 到 367.7s  @369.6
+js W matte timeout  @371.8
+js 卡住 28.0s 到 395.2s  @394.5
+js 卡住 4.1s 到 399.3s  @398.5
+js 卡住 1.8s 到 401.1s  @400.3
+open  @401.0
+fake ready  @401.1
+js 卡住 3.7s 到 405.1s  @404.5
+js 卡住 3.1s 到 413.7s  @413.0
+js SHOT pros  @417.4
+js 卡住 3.7s 到 425.5s  @424.7
+js SHOT look  @424.7
+js 卡住 1.8s 到 430.1s  @429.3
+js 打分 98分 430.2s  @429.4
+js 找路人 4717ms 没看到路人。想擦什么，用手指涂上去  @434.1
+js SHOT era  @434.7
+js 擦掉 15922ms 擦好了。还有没擦干净的，涂一下再擦  @454.1
+js SHOT eradone  @454.1
+js 卡住 4.8s 到 464.0s  @463.2
+js 卡住 9.3s 到 476.0s  @475.2
+js tip 路人擦掉了。想恢复，再点“擦路人”  @476.8
+js SHOT card  @493.1
+js DONE ok 499.2s  @498.4

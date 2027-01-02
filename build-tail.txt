@@ -1,0 +1,30 @@
+AppIntentsSSUTraining (in target 'Chupian' from project 'Chupian')
+    cd /Users/runner/work/camera/camera/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app/Info.plist --temp-dir-path /Users/runner/work/camera/camera/ios/dd/Build/Intermediates.noindex/Chupian.build/Release-iphoneos/Chupian.build/ssu --bundle-id com.svsjehhshshssn.chupian --product-path /Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app --extracted-metadata-path /Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app/Metadata.appintents --metadata-file-list /Users/runner/work/camera/camera/ios/dd/Build/Intermediates.noindex/Chupian.build/Release-iphoneos/Chupian.build/Chupian.DependencyMetadataFileList --archive-ssu-assets
+2027-01-02 14:01:02.299 appintentsnltrainingprocessor[2777:11314] Parsing options for appintentsnltrainingprocessor
+2027-01-02 14:01:02.302 appintentsnltrainingprocessor[2777:11314] Starting AppIntents SSU YAML Generation
+2027-01-02 14:01:02.318 appintentsnltrainingprocessor[2777:11314] Training '打开${+applicationName}|用${+applicationName}拍照' for zh-Hans
+2027-01-02 14:01:02.318 appintentsnltrainingprocessor[2777:11314] Training Negative Phrases '' for zh-Hans
+2027-01-02 14:01:02.319 appintentsnltrainingprocessor[2777:11314] Application name '出片相机' for zh-Hans
+2027-01-02 14:01:02.345 appintentsnltrainingprocessor[2777:11314] Generated AppIntents SSU YAML files in file:///Users/runner/work/camera/camera/ios/dd/Build/Intermediates.noindex/Chupian.build/Release-iphoneos/Chupian.build/ssu/
+2027-01-02 14:01:02.345 appintentsnltrainingprocessor[2777:11314] Copied AppIntents SSU YAML files to file:///Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app/Metadata.appintents/
+Archiving all locales.
+[------------------------------------------------------------] 0% archiving zh-Hans[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢] 100% archived zh-Hans[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢] 100% archived 1 locales/Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app/Metadata.appintents/nlu
+/Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app/Metadata.appintents/nlu/4c4d830bfa3508af0c4450cf4241e1d0.version
+
+
+RegisterExecutionPolicyException /Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app (in target 'Chupian' from project 'Chupian')
+    cd /Users/runner/work/camera/camera/ios
+    builtin-RegisterExecutionPolicyException /Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app
+
+Validate /Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app (in target 'Chupian' from project 'Chupian')
+    cd /Users/runner/work/camera/camera/ios
+    builtin-validationUtility /Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app (in target 'Chupian' from project 'Chupian')
+    cd /Users/runner/work/camera/camera/ios
+    /usr/bin/touch -c /Users/runner/work/camera/camera/ios/dd/Build/Products/Release-iphoneos/Chupian.app
+
+note: Disabling previews because SWIFT_VERSION is set and SWIFT_OPTIMIZATION_LEVEL=-O, expected -Onone (in target 'Chupian' from project 'Chupian')
+** BUILD SUCCEEDED **
+

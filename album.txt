@@ -1,0 +1,9 @@
+-rw-r--r--@ 1 runner  staff  1768135 Jan  2 14:07 /Users/runner/Library/Developer/CoreSimulator/Devices/8D480244-9FA9-4171-AC1D-AF5BB496C7F2/data/Media/DCIM/100APPLE/IMG_0007.JPG
+  pixelWidth: 3024
+  pixelHeight: 4032
+-rw-r--r--  1 runner  staff  1525908 Jan  2 14:07 /Users/runner/Library/Developer/CoreSimulator/Devices/8D480244-9FA9-4171-AC1D-AF5BB496C7F2/data/Media/DCIM/100APPLE/IMG_0007.MOV
+  pixelWidth: <nil>
+  pixelHeight: <nil>
+-rw-r--r--@ 1 runner  staff  5212756 Jan  2 14:06 /Users/runner/Library/Developer/CoreSimulator/Devices/8D480244-9FA9-4171-AC1D-AF5BB496C7F2/data/Media/DCIM/100APPLE/IMG_0008.HEIC
+  pixelWidth: 6048
+  pixelHeight: 8064
