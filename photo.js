@@ -90,7 +90,8 @@ function draw(name, uni, out) { // out: target 或 {w,h} 画到画布
   }
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
-export const GL = { init: initGL, tex, target, draw, free: (...a) => freeT(...a), get canvas() { return glc; }, add: o => Object.assign(FS, o), mk, ctx2 };
+const idle = () => { if (glc.width > 64) glc.width = glc.height = 4; }; // 画完把显卡画布缩到最小
+export const GL = { idle, init: initGL, tex, target, draw, free: (...a) => freeT(...a), get canvas() { return glc; }, add: o => Object.assign(FS, o), mk, ctx2 };
 const freeT = (...a) => a.forEach(x => { if (!x) return; try { if (x.f) gl.deleteFramebuffer(x.f); gl.deleteTexture('t' in x ? x.t : x); } catch { } }); // 显卡刚被系统收走时会报错，不用管
 
 const FS = {
@@ -319,8 +320,8 @@ export class Lab {
   async prepare(src, { shot = 'auto', aspect = 3 / 4, slim = .5, legs = .5, straighten = true, crop = true, keep = 0, rect = null, style = 'auto', eye = slim, nose = 0, chin = 0, manual = false, live = false, max = 2800, lim: cap = 3600 } = {}) {
     initGL();
     let [W, H] = size(src); const lim = Math.min(cap, gl.getParameter(gl.MAX_TEXTURE_SIZE)), k0 = Math.min(1, lim / Math.max(W, H));
-    let img = k0 < 1 ? clone(src, W * k0, H * k0) : src;[W, H] = size(img);
-    const tilt = straighten ? findTilt(img) : 0; if (tilt) img = rotateFill(img, tilt);
+    let img = k0 < 1 ? clone(src, W * k0, H * k0) : src;[W, H] = size(img); const swap = c => { if (img !== src) img.width = 0; img = c; };
+    const tilt = straighten ? findTilt(img) : 0; if (tilt) swap(rotateFill(img, tilt));
     const k1 = Math.min(1, 960 / Math.max(W, H)), small = clone(img, W * k1, H * k1), crew = people(this.ai.pose(small), W, H, this.ai.faces(small));
     const body = crew[0] && !crew[0].faceOnly ? crew[0] : null; let frame = { x: 0, y: 0, w: W, h: H }, leg = [0, 1, 1], used = null, both = null;
     const ok = !!body; if (ok && live && shot === 'full' && !body.hasFeet && body.ankleY < H * .97 && body.ankleY - body.hipY > body.torso * .8) { body.hasFeet = true; body.footY = Math.min(H * .995, Math.max(body.footY, body.ankleY + body.d * 1.3)); } // 长裙盖住脚：刚刚就是照着全身拍的，别裁成半身
@@ -358,9 +359,9 @@ export class Lab {
       for (const j of [48, 278]) { const q = f.pt[j], a = ax(q); P.push(q[0], q[1], f.fw * .13, 0); M.push((a[0] - q[0]) * .2 * nose * f.front, (a[1] - q[1]) * .2 * nose * f.front); } // 鼻翼往中间收
       const q = f.pt[152]; P.push(q[0] - up[0] * f.fh * .03, q[1] - up[1] * f.fh * .03, f.fw * .25, 0); M.push(-up[0] * f.fh * .045 * chin * f.front, -up[1] * f.fh * .045 * chin * f.front); } // 下巴拉长一点
     const nP = P.length / 4; while (P.length < 64) P.push(0, 0, 1, 0); while (M.length < 32) M.push(0, 0); while (E.length < 8) E.push(0, 0, 1, 0);
-    const long = clamp(Math.max(frame.w, frame.h), 1600, Math.max(2800, max)), q = long / Math.max(frame.w, frame.h), OW = Math.round(frame.w * q), OH = Math.round(frame.h * q);
+    const long = clamp(Math.max(frame.w, frame.h), Math.min(1600, max), max < 1600 ? max : Math.max(2800, max)), q = long / Math.max(frame.w, frame.h), OW = Math.round(frame.w * q), OH = Math.round(frame.h * q);
     const ts = tex(img, q < .75); draw('geo', { s: ts, S: [W, H], crop: [frame.x, frame.y, frame.w, frame.h], leg, nP, P, M, nE, E }, { w: OW, h: OH });
-    freeT(ts); const t0 = this.denoise(clone(glc, OW, OH));
+    freeT(ts); if (img !== src) img.width = 0; small.width = 0; const t0 = this.denoise(clone(glc, OW, OH)); idle();
     return Object.assign(await this.analyse(t0, !!rect && !manual), { shot: used, tilt, frame, part: [frame.x / W, frame.y / H, frame.w / W, frame.h / H] });
   }
 
@@ -439,7 +440,7 @@ export class Lab {
     const blank = mk(2, 2); ctx2(blank).fillRect(0, 0, 2, 2);
     const ts = tex(t0, true), al = tex(p.alpha || blank), gd = tex(p.guard || blank), dep = tex(p.D), m0 = tex(p.A), mB = tex(p.B), m2 = tex(p.C);
     const fw = f ? f.size : 0, hw = w / 2, hh = h / 2, tmp = [], T = (a, b) => { const t = target(a, b); tmp.push(t); return t; };
-    const gauss = (src, a, b, r) => { const x = T(a, b), y = T(a, b); draw('blur', { s: src, d: [r / w, 0] }, x); draw('blur', { s: x.t, d: [0, r / h] }, y); return y; };
+    const gauss = (src, a, b, r) => { const x = target(a, b), y = T(a, b); draw('blur', { s: src, d: [r / w, 0] }, x); draw('blur', { s: x.t, d: [0, r / h] }, y); freeT(x); return y; };
     const mA = gauss(m0, hw, hh, Math.max(2, fw * .022)), mC = gauss(m2, hw, hh, Math.max(2, fw * .014));
     const sk = T(w, h); draw('skin', { s: ts, m: mA.t, px: [1 / w, 1 / h], R: Math.max(2, fw * .05) }, sk);
     const fine = gauss(ts, w, h, Math.max(1.6, h * .0012));
@@ -452,6 +453,6 @@ export class Lab {
     const day = ss(.2, .36, st.bgMean) * (1 - .6 * ss(.1, .3, st.blown)), gam = clamp(to(st.med, st.med + clamp((mix(.42, .57, day) - st.med) * .5, -.03, mix(.06, .12, day))), .66, 1.25), skin1 = Math.pow(nm(p.skinL), gam), gp = f && person ? clamp(Math.log(Math.min(.95, faceGoal(p.skinL, st.bgMean))) / Math.log(skin1), .68, 1.18) : 1, nr = clamp((1 - gam * gp) * .9 + (this.noise || 0) * 14, .05, .7), hot = 1 - .8 * ss(.62, .8, p.skinL);
     const br = st.bright || [.85, .05];
     draw('grade', { s: ts, sk: sk.t, bo: bo.t, al, mA: mA.t, mB, mC: mC.t, bl: bl.t, fine: fine.t, px: [1 / w, 1 / h], S: [w, h], beauty: f ? beauty : beauty * .0, shine: f ? shine : 0, bag: f ? bag : 0, lipK: f ? lip : 0, blurK: blur > .02 ? person : 0, amt, sat: S.sat, con: S.con, fade: S.fade, bloom: S.bloom * mix(.5, 1, hot), grain: S.grain, vig: S.vig * mix(1, .45, ss(.45, .8, st.bgMean)), glow: S.glow, bw: S.bw, lift: S.lift * hot, teal: S.teal, gam, satf: 1, chr: chr.t, nr, gp, wbK: mix(.25, .34, p.cast || 0), person, skinL: p.skinL, wb: st.wb, tone: p.tone, sh: S.sh, hi: S.hi, pts: [lo, hi], glowAt: [clamp(br[0] < .5 ? br[0] - .15 : br[0] + .15, -.05, 1.05), 1 - clamp(br[1] - .2, -.05, .4)], ctr: f ? [f.pt[4][0] / w, 1 - f.pt[4][1] / h] : [.5, .5] }, { w, h });
-    const out = clone(glc, w, h); freeT(ts, al, gd, dep, m0, mB, m2, ...tmp); return out;
+    freeT(ts, al, gd, dep, m0, mB, m2, ...tmp); const out = clone(glc, w, h); idle(); return out;
   }
 }

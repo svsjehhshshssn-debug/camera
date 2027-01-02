@@ -1,6 +1,7 @@
 // 载入本地 AI：人体姿势、人脸关键点、人像抠图。照片不上传，全部在手机里算。
 import { PoseLandmarker, FaceLandmarker, ImageSegmenter } from './vendor/vision.js';
 import { loadWhere } from './where.js';
+import { brain } from './brain.js';
 
 const FILES = [['wasm', 'vendor/vision_wasm_internal.wasm', 9574032], ['pose', 'models/pose.json', 7703443], ['face', 'models/face.json', 5010935], ['seg', 'models/selfie.json', 332816]];
 
@@ -28,8 +29,8 @@ function keepBig(url, b) { if (hasSW()) return; try { caches.open(BOX).then(c =>
 const bigBuf = async url => { const a = new URL(url, import.meta.url).href, k = await kept(a); if (k) return k.buffer; const r = await fetch(a); if (!r.ok) throw new Error(url + ' ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); keepBig(a, b); return b.buffer; };
 
 /** 有的老手机显卡跑 AI 会崩：崩过一次就记住，以后改用处理器 */
-const safeMode = () => { try { return localStorage.getItem('cp_cpu') === '1'; } catch { return false; } };
-export function rescue(e) { if (!(e instanceof WebAssembly.RuntimeError) || safeMode()) return false; try { localStorage.setItem('cp_cpu', '1'); } catch { return false; } location.reload(); return true; }
+const safeMode = () => { try { return localStorage.getItem('cp_cpu3') === '1'; } catch { return false; } };
+export function rescue(e) { if (!(e instanceof WebAssembly.RuntimeError) || safeMode()) return false; try { localStorage.setItem('cp_cpu3', '1'); } catch { return false; } location.reload(); return true; }
 
 export async function loadAI(onProgress = () => {}, onLive = () => {}) {
   const total = FILES.reduce((s, f) => s + f[2], 0); let got = 0;
@@ -45,6 +46,8 @@ export async function loadAI(onProgress = () => {}, onLive = () => {}) {
   for (const k of ['wasm', 'pose']) F[k] = (await jobs[k])[1]; // 取景只要这两个，先用起来
   F.pose = bundle(parts(F.pose));
   const set = { wasmLoaderPath: new URL('vendor/vision_wasm_internal.js', import.meta.url).href, wasmBinaryPath: URL.createObjectURL(new Blob([F.wasm], { type: 'application/wasm' })) };
+  // 四个模型共用一份编译好的程序：装得快，内存省很多
+  const WA = WebAssembly, i0 = WA.instantiate, s0 = WA.instantiateStreaming; let prog = null, shared = false; try { prog = await WA.compile(F.wasm); WA.instantiateStreaming = async (r, imp) => { (await r)?.body?.cancel?.().catch(() => { }); return { module: prog, instance: await i0.call(WA, prog, imp) }; }; WA.instantiate = async (x, imp) => x instanceof WA.Module ? i0.call(WA, x, imp) : { module: prog, instance: await i0.call(WA, prog, imp) }; shared = true; } catch (e) { console.warn('compile', e.message); }
   // 优先用显卡，不行就用处理器
   const make = async (C, model, opt) => {
     for (const delegate of safeMode() ? ['CPU'] : ['GPU', 'CPU']) {
@@ -59,28 +62,27 @@ export async function loadAI(onProgress = () => {}, onLive = () => {}) {
   const still = await make(PoseLandmarker, F.pose, { runningMode: 'IMAGE', numPoses: 3, minPoseDetectionConfidence: .5, outputSegmentationMasks: true });
   const face = await make(FaceLandmarker, F.face, { runningMode: 'IMAGE', numFaces: 4, outputFaceBlendshapes: true, minFaceDetectionConfidence: .35 });
   const seg = await make(ImageSegmenter, F.seg, { runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false });
+  if (shared) { WA.instantiate = i0; WA.instantiateStreaming = s0; } for (const k in F) delete F[k]; URL.revokeObjectURL(set.wasmBinaryPath);
   onLive(see);
   // 发丝级抠图（MODNet）比较大，先让软件能用，再在后台载入
-  let sess = null; const flag = v => { try { v == null ? localStorage.removeItem('cp_hq') : localStorage.setItem('cp_hq', v); } catch { } }, crashed = (() => { try { return localStorage.getItem('cp_hq') === 'run'; } catch { return false; } })();
-  const whereReady = loadWhere(bigBuf, parts).catch(e => { console.warn(e.message); return null; }); // 先装认场景的（小），再装抠图的（大）
-  const matteReady = (async () => {
-    await Promise.race([whereReady, new Promise(r => setTimeout(r, 9000))]);
-    if (crashed) { flag(null); return false; } // 上次算到一半手机内存不够，这次先用轻量模式
-    const [ort, r, w] = await Promise.all([import('./vendor/ort.js'), bigBuf('models/matte.json'), bigBuf('vendor/ort.wasm')]);
-    ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = { mjs: new URL('vendor/ort_loader.js', import.meta.url).href }; ort.env.wasm.wasmBinary = w; ort.env.wasm.proxy = false;
-    sess = await ort.InferenceSession.create(parts(r)[0][1], { executionProviders: ['wasm'], enableCpuMemArena: false, enableMemPattern: false }); sess.T = ort.Tensor; return true;
-  })().catch(e => { console.warn('matte', e); return false; });
+  const num = k => { try { return +localStorage.getItem(k) || 0; } catch { return 0; } }, put = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { } };
+  let lite = num('cp_hq3') >= 3; if (num('cp_run3')) { put('cp_hq3', num('cp_hq3') + 1); put('cp_run3', 0); lite = true; } // 上次算到一半手机内存不够：这次先用轻量模式；三次都这样，以后都用轻量模式
+  const whereReady = loadWhere(bigBuf).catch(e => { console.warn(e.message); return null; }); // 先装认场景的（小）
+  const matteReady = (async () => { await Promise.race([whereReady, new Promise(r => setTimeout(r, 9000))]); if (lite) return false; await bigBuf('models/matte.json'); return true; })().catch(e => { console.warn('matte', e); return false; }); // 抠图的（大）只下载好，拍照时才开，用完就关
+  let M = null; const warm = () => { if (!lite) { M ||= brain(bigBuf, 'models/matte.json'); M.catch(() => { M = null; }); } };
   const matte = async c => {
-    if (!sess) return null; let k = 512 / Math.min(c.width, c.height), W = c.width * k, H = c.height * k; const q = Math.min(1, 736 / Math.max(W, H)); W = Math.round(W * q / 32) * 32; H = Math.round(H * q / 32) * 32;
+    if (lite) return null; let k = 512 / Math.min(c.width, c.height), W = c.width * k, H = c.height * k; const q = Math.min(1, 736 / Math.max(W, H)); W = Math.round(W * q / 32) * 32; H = Math.round(H * q / 32) * 32;
     const s = document.createElement('canvas'); s.width = W; s.height = H; const x = s.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H);
-    const d = x.getImageData(0, 0, W, H).data, n = W * H, f = new Float32Array(n * 3); for (let i = 0; i < n; i++) { f[i] = d[i * 4] / 127.5 - 1; f[i + n] = d[i * 4 + 1] / 127.5 - 1; f[i + 2 * n] = d[i * 4 + 2] / 127.5 - 1; }
-    flag('run'); const o = await sess.run({ input: new sess.T('float32', f, [1, 3, H, W]) }); flag(null); return { data: o.output.data, w: W, h: H };
+    const d = x.getImageData(0, 0, W, H).data, n = W * H, f = new Float32Array(n * 3); for (let i = 0; i < n; i++) { f[i] = d[i * 4] / 127.5 - 1; f[i + n] = d[i * 4 + 1] / 127.5 - 1; f[i + 2 * n] = d[i * 4 + 2] / 127.5 - 1; } s.width = 0;
+    put('cp_run3', 1); warm(); const mine = M; let b = null; try { b = await mine; return { data: await b.run(f, [1, 3, H, W]), w: W, h: H }; } catch (e) { console.warn('matte', e.message); return null; } finally { put('cp_run3', 0); if (b?.slow) ; else { b?.close(); if (M === mine) M = null; } }
   };
+  addEventListener('pagehide', () => put('cp_run3', 0)); // 自己关掉页面不算出错
   return {
-    matte, matteReady, whereReady,
+    matte, matteReady, whereReady, warm, cool() { const m = M; M = null; m?.then(b => b.close(), () => { }); },
     live: see,
     pose: (c, mask) => {
-      const r = still.detect(c), ms = r.segmentationMasks || [], out = r.landmarks;
+      let q = c; const big = Math.max(c.width || 0, c.height || 0); if (big > 1100) { q = document.createElement('canvas'); q.width = Math.round(c.width * 960 / big); q.height = Math.round(c.height * 960 / big); const x = q.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, q.width, q.height); } // 大图先缩小再认人：又快又省内存
+      const r = still.detect(q), ms = r.segmentationMasks || [], out = r.landmarks; if (q !== c) q.width = 0;
       if (mask && ms[0]) { const d = new Float32Array(ms[0].getAsFloat32Array()); for (const m of ms.slice(1)) { const q = m.getAsFloat32Array(); for (let i = 0; i < d.length; i++) if (q[i] > d[i]) d[i] = q[i]; } out.mask = { data: d, w: ms[0].width, h: ms[0].height }; }
       r.close && r.close(); return out;
     },
