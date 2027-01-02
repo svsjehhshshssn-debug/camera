@@ -15,7 +15,7 @@
     let last = ''; const go = setInterval(() => { const S = __cp.S, s = [S.phase, S.kind, S.cue, $('cue').textContent].join('/'); if (s !== last) { last = s; L(T() + ' ' + s); } }, 300); await wait(() => __cp.S.busy || __cp.items.length, 60000); if ($('auto').getAttribute('aria-checked') === 'true') $('auto').click(); if (!__cp.items.length && !__cp.S.busy) { L('no auto shot, press'); window.__shutter(); }
     await wait(() => __cp.items.length && !__cp.S.busy, 240000); clearInterval(go); const it = __cp.items[0]; L('item ' + T() + ' ' + (it ? JSON.stringify({ nid: it.nid, live: it.live, px: it.px, op: it.op, part: it.part, look: it.autoKey }) : 'NONE')); if (!it) return L('DONE fail');
     await wait(() => it.saved, 60000); L('autosaved ' + it.saved + ' ' + T()); await wait(() => it.mov, 15000); L('mov ' + (it.mov ? it.mov.size + ' ' + it.mov.type : 'none')); $('thumb').click(); await shot('view'); L('tip ' + $('tip').textContent);
-    if (!$('movB').hidden) { $('movB').click(); await shot('live'); L('playing ' + !$('mov').paused + ' ' + $('mov').videoWidth + 'x' + $('mov').videoHeight + ' err ' + ($('mov').error?.code || 0)); $('movB').click(); }
+    if (!$('movB').hidden) { $('movB').click(); await wait(() => $('mov').videoWidth && $('mov').currentTime > .2, 30000); await shot('live'); L('playing ' + !$('mov').paused + ' ' + $('mov').videoWidth + 'x' + $('mov').videoHeight + ' err ' + ($('mov').error?.code || 0)); $('movB').click(); }
     await wait(() => it.pros?.length === 4, 240000); await shot('pros'); $('tabs').children[2].click(); await sleep(1000); await shot('look'); L('DONE ok ' + T());
   })();
 })();
