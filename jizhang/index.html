@@ -15,8 +15,8 @@
 <link rel="icon" href="icon-192.png">
 <style>
 @font-face{font-family:Num;src:url(num.woff2) format('woff2');font-display:swap}
-:root{color-scheme:light dark;--cover:#1f3d8c;--bg:#fff;--ink:#141a2e;--mut:#5a627c;--line:#f0cbc4;--red:#cf311d;--btn:#cf311d;--chip:#edf0f9;--sheet:#fff;--ok:#1f7a4d}
-@media(prefers-color-scheme:dark){:root{--cover:#1a2f6e;--bg:#11141f;--ink:#eef0f8;--mut:#9ea7c2;--line:#4b2b2d;--red:#ff7a63;--btn:#c9331f;--chip:#212840;--sheet:#1a1f2f;--ok:#63c795}}
+:root{color-scheme:light dark;--cover:#1f3d8c;--bg:#fff;--ink:#141a2e;--mut:#5a627c;--line:#f0cbc4;--red:#cf311d;--btn:#cf311d;--chip:#edf0f9;--sheet:#fff;--ok:#1a7347;--okbg:#eaf7f0}
+@media(prefers-color-scheme:dark){:root{--cover:#1a2f6e;--bg:#11141f;--ink:#eef0f8;--mut:#9ea7c2;--line:#4b2b2d;--red:#ff7a63;--btn:#c9331f;--chip:#212840;--sheet:#1a1f2f;--ok:#63c795;--okbg:#14271e}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
@@ -45,8 +45,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 html[lang=en] .slip b{font-size:15px;letter-spacing:.04em}
 .sum{flex:1;display:flex;flex-direction:column;justify-content:center}
 .sum .lab{font-size:14px;color:#dbe3ff}
-.big{font-size:52px;line-height:1.05;overflow-wrap:anywhere}
+.big{font-size:46px;line-height:1.05;overflow-wrap:anywhere}
 .also{font-size:20px;color:#dbe3ff;line-height:1.3}
+.io{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:6px}.io span{display:block;font-size:14px;color:#dbe3ff}.io b{font-size:25px;line-height:1.15}.i1{color:#8ef0ba}.o1{color:#ffc0b3}
 .facts{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;color:#dbe3ff;margin-top:6px}
 .facts b{color:#fff;font-size:17px}
 .stat{display:inline-flex;align-items:center;gap:6px}
@@ -63,6 +64,9 @@ main{max-width:640px;margin:0 auto;padding:0 14px calc(230px + env(safe-area-ins
 .find{width:100%;height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 14px;margin-bottom:8px}
 .day{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 6px;border-bottom:2px solid var(--red);font-weight:700}
 .day .num{font-size:19px}.day small{font-weight:400;color:var(--mut);font-size:14px;margin-left:8px}
+.day{border-bottom:0;padding-bottom:4px}
+.part{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;font-weight:700;font-size:15px;border-bottom:2px solid;margin-top:4px}.part .num{font-size:20px}.p0{color:var(--red)}.p1{color:var(--ok)}
+.inr{background:var(--okbg)}
 .row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:stretch;width:100%;text-align:start;border-bottom:1px solid var(--line);min-height:62px}
 .row>span{display:flex;align-items:center;padding:9px 0}
 .row .ti{flex-direction:column;align-items:flex-start;justify-content:center;padding-right:10px;overflow-wrap:anywhere}
@@ -82,9 +86,11 @@ main{max-width:640px;margin:0 auto;padding:0 14px calc(230px + env(safe-area-ins
 h2{font-size:18px;margin:22px 0 8px}
 .st{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .st .num{font-size:20px}.st small{color:var(--mut);font-size:13px;margin-left:6px;font-weight:400}
+.s1 i{background:var(--ok)!important}.s1 .cat{color:var(--ok)}.h1{color:var(--ok)}.h0{color:var(--red)}.neg{color:var(--red)}
+.tot{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px;padding:12px 0;border-bottom:2px solid var(--ink)}.tot span{display:block;font-size:14px;color:var(--mut)}.tot b{font-size:25px;line-height:1.2;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:start;font-weight:600;white-space:nowrap}td{text-align:end}th,td{padding:9px 0 9px 6px;border-bottom:1px solid var(--line)}th:first-child{padding-left:0}table .num{font-size:17px}thead{color:var(--mut);font-size:14px}tfoot th,tfoot td{border:0;border-top:2px solid var(--ink);font-weight:700}tfoot .num{font-size:21px}tr.on th{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
 .st i{grid-column:2/4;height:8px;border-radius:0 4px 4px 0;background:var(--cover);min-width:3px}
 @media(prefers-color-scheme:dark){.st i{background:#7f9bf2}}
-.pick{display:flex;gap:8px;padding-top:6px}
 
 /* 记一笔 */
 .add{position:fixed;inset:auto 0 0;background:var(--sheet);border-top:2px solid var(--red);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:5}
@@ -101,7 +107,7 @@ h2{font-size:18px;margin:22px 0 8px}
 .line input{flex:1;height:52px;border:2px solid var(--ink);border-radius:11px;background:var(--bg);padding:0 14px;font-size:18px}
 .line input::placeholder{color:var(--mut);opacity:.85}
 .go{background:var(--btn);color:#fff;border-radius:11px;min-width:76px;height:52px;font-size:19px;font-weight:700;padding:0 16px}
-.go:disabled{opacity:.4}
+.go:disabled{opacity:.4}.isin .go{background:#1a7347}.isin{border-top-color:var(--ok)}.isin #kind [aria-pressed=true]{color:var(--ok)}
 .prev{max-height:30vh;overflow:auto;margin-bottom:8px}
 .prev p{display:flex;gap:10px;align-items:baseline;justify-content:space-between;margin:0;padding:6px 0;border-bottom:1px solid var(--line)}
 .prev span{overflow-wrap:anywhere}.prev em{font-style:normal;color:var(--mut);font-size:14px;margin-left:8px}
@@ -146,7 +152,7 @@ ol{padding-left:22px;margin:8px 0}li{margin:5px 0}
   </div>
   <div class="front">
     <div class="slip"><b id="slip">家庭账本</b></div>
-    <div class="sum"><div class="lab" id="lab"></div><div class="big num" id="big">&nbsp;</div><div class="also num" id="also"></div><div class="facts" id="facts"></div></div>
+    <div class="sum"><div class="lab" id="lab"></div><div class="big num" id="big">&nbsp;</div><div class="also num" id="also"></div><div class="io" id="io"></div><div class="facts" id="facts"></div></div>
   </div>
 </header>
 <main>
