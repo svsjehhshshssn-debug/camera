@@ -1,4 +1,5 @@
 // 暗房：裁切 → 扶正 → 脸型/长腿 → 磨皮补光 → 背景虚化 → 调色。全部在手机上用 WebGL2 完成。
+import { findSpot } from './spot.js';
 import { readBody, pickShot, idealFrame, fitFrame, relax } from './coach.js';
 
 export const STYLES = {
@@ -191,7 +192,7 @@ export function findTilt(src) {
   });
   return best > .42 && Math.abs(ang) >= .5 && Math.abs(ang) < 6.9 ? ang : 0;
 }
-function rotateFill(src, deg) { // 转正后放大到没有黑边
+export function rotateFill(src, deg) { // 转正后放大到没有黑边
   const [W, H] = size(src), a = Math.abs(deg) * Math.PI / 180, k = Math.max(Math.cos(a) + Math.sin(a) * H / W, Math.cos(a) + Math.sin(a) * W / H);
   const c = mk(W, H), x = ctx2(c); x.imageSmoothingQuality = 'high'; x.translate(W / 2, H / 2); x.rotate(-deg * Math.PI / 180); x.scale(k, k); x.drawImage(src, -W / 2, -H / 2); return c;
 }
@@ -288,7 +289,7 @@ export class Lab {
   }
 
   // 第一步：分析 + 裁切 + 塑形，得到 t0；第二步 render() 只负责磨皮和调色，可反复调
-  async prepare(src, { shot = 'auto', aspect = 3 / 4, slim = .5, legs = .5, straighten = true, crop = true, keep = 0, rect = null, style = 'auto' } = {}) {
+  async prepare(src, { shot = 'auto', aspect = 3 / 4, slim = .5, legs = .5, straighten = true, crop = true, keep = 0, rect = null, style = 'auto', eye = slim, manual = false } = {}) {
     initGL();
     let [W, H] = size(src); const lim = Math.min(3600, gl.getParameter(gl.MAX_TEXTURE_SIZE)), k0 = Math.min(1, lim / Math.max(W, H));
     let img = k0 < 1 ? clone(src, W * k0, H * k0) : src;[W, H] = size(img);
@@ -306,24 +307,29 @@ export class Lab {
         const a = mix(body.hipY, body.kneeY, .12), z = body.ankleY, kk = 1 + .12 * legs, add = (z - a) * (kk - 1); leg = [a, z, kk];
         b.footY += add; b.ankleY += add; b.kneeY = a + (b.kneeY - a) * kk; H2 = H + add;
       }
+      if (style === 'auto' && used !== 'close') try { style = findSpot(small, body, used, W, H, { aspect, move: false })?.style || style; } catch (e) { console.warn('spot', e); } // 裁切也看背景
       frame = fitFrame(idealFrame(b, used, aspect, style), W, H2);
     } else if (crop && !ok) { const w = Math.min(W, H * aspect), h = w / aspect; if (H > W) frame = { x: (W - w) / 2, y: (H - h) / 2, w, h }; }
     // 自带相机拍的照片尊重原来的取景，最多裁到 keep 这个比例
     if (keep && crop) frame = relax(frame, W, H, keep, body);
+    if (crop && !rect && Math.abs(aspect - .75) > .01) { // 选了别的比例：先往外扩，扩不动再裁
+      let { x, y, w, h } = frame; const cx = body ? mix(x + w / 2, (body.minX + body.maxX) / 2, .7) : x + w / 2, cy = y + h / 2; if (w / h > aspect) h = w / aspect; else w = h * aspect; const k = Math.min(1, W / w, H / h); w *= k; h *= k; y = clamp(cy - h / 2, 0, H - h); if (body) { if (body.headTop - body.d < y) y = Math.max(0, body.headTop - body.d); else if (body.hasFeet && used === 'full' && body.footY + body.d * .6 > y + h) y = Math.min(H - h, body.footY + body.d * .6 - h); }
+      frame = { x: clamp(cx - w / 2, 0, W - w), y, w, h };
+    }
     if (rect) { frame = { x: rect.x * W, y: rect.y * H, w: rect.w * W, h: rect.h * H }; leg = [0, 1, 1]; used ||= 'scene'; }
     // 瘦脸大眼
-    const f = ok ? this.face(img, { x: body.eye.x, y: body.eye.y + body.d * .4, s: body.d * 9 }) : rect ? null : this.face(img);
+    const f = ok ? this.face(img, { x: body.eye.x, y: body.eye.y + body.d * .4, s: body.d * 9 }) : rect && !manual ? null : this.face(img);
     const P = [], M = [], E = []; let nE = 0;
-    if (f && slim > 0) {
+    if (f && (slim > 0 || eye > 0)) {
       const c = f.pt[168], g = slim * f.front, up = [(f.pt[10][0] - f.pt[152][0]) / f.fh, (f.pt[10][1] - f.pt[152][1]) / f.fh];
       JAW.forEach((pr, i) => pr.forEach(j => { const q = f.pt[j], t = (q[0] - c[0]) * up[0] + (q[1] - c[1]) * up[1], ax = [c[0] + up[0] * t, c[1] + up[1] * t]; const s = .034 * g * [.7, .9, 1, .85, .5][i]; P.push(q[0], q[1], f.fw * .42, 0); M.push((ax[0] - q[0]) * s * 2, (ax[1] - q[1]) * s * 2); }));
-      EYES.forEach((e, i) => { const a = f.pt[e[0]], z = f.pt[e[8]], m = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], w = Math.hypot(a[0] - z[0], a[1] - z[1]); E.push(m[0], m[1], w * 1.25, .13 * g); nE++; });
+      EYES.forEach((e, i) => { const a = f.pt[e[0]], z = f.pt[e[8]], m = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], w = Math.hypot(a[0] - z[0], a[1] - z[1]); E.push(m[0], m[1], w * 1.25, .13 * eye * f.front); nE++; });
     }
     while (P.length < 48) P.push(0, 0, 1, 0); while (M.length < 24) M.push(0, 0); while (E.length < 8) E.push(0, 0, 1, 0);
-    const nP = f && slim > 0 ? JAW.length * 2 : 0, long = clamp(Math.max(frame.w, frame.h), 1600, 2800), q = long / Math.max(frame.w, frame.h), OW = Math.round(frame.w * q), OH = Math.round(frame.h * q);
+    const nP = f && (slim > 0 || eye > 0) ? JAW.length * 2 : 0, long = clamp(Math.max(frame.w, frame.h), 1600, 2800), q = long / Math.max(frame.w, frame.h), OW = Math.round(frame.w * q), OH = Math.round(frame.h * q);
     const ts = tex(img, q < .75); draw('geo', { s: ts, S: [W, H], crop: [frame.x, frame.y, frame.w, frame.h], leg, nP, P, M, nE, E }, { w: OW, h: OH });
     freeT(ts); const t0 = clone(glc, OW, OH);
-    return Object.assign(await this.analyse(t0, !!rect), { shot: used, tilt, frame });
+    return Object.assign(await this.analyse(t0, !!rect && !manual), { shot: used, tilt, frame });
   }
 
   // 在裁好的图上再认一次脸和人，生成美颜、抠图蒙版
@@ -351,6 +357,7 @@ export class Lab {
       const wide = box(p, w, h, 7); guard = mk(w, h); for (let i = 0; i < w * h; i++) { const v = Math.max(im.data[i * 4], Math.min(1, wide[i] * 4) * 255); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; } ctx2(guard).putImageData(im, 0, 0); // 比人大一圈，虚化时避开，防止衣服颜色糊出光边
     }
     if (alpha && f && !body) { const q = ctx2(clone(alpha, 64, 85), 1).getImageData(clamp(f.pt[168][0] / OW * 64 - 3, 0, 57) | 0, clamp(f.pt[168][1] / OH * 85 - 3, 0, 78) | 0, 7, 7).data; let m = 0; for (let i = 0; i < q.length; i += 4) m += q[i]; if (m / 49 < 120) { f = alpha = guard = null; } } // 食物、花纹被误认成脸：抠图对不上就不算人
+    if (alpha && f && (f.fh > OH * .72 || f.fw > OW * .72)) for (const q of [alpha, guard]) { const x = ctx2(q); x.fillStyle = '#fff'; x.fillRect(0, 0, q.width, q.height); } // 整张都是脸：不分背景，免得边缘出瑕疵
     const st = stats(t0, alpha); let skinL = .6, tone = [0, 0, 0], cast = 0;
     if (f) {
       const main = f;

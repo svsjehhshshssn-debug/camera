@@ -37,7 +37,7 @@ export function critique(c, lab, spec = null, mm = null) {
   if (f) {
     const P = j => [f.pt[j][0] * k, f.pt[j][1] * k], r = Math.max(1, Math.round(f.fw * k * .03)), at = j => spot(...P(j), r), cl = at(50), cr = at(280), fh = at(151), fl = (cl + cr + fh) / 3, eyes = (at(223) + at(443)) / 2, ratio = Math.min(cl, cr) / Math.max(cl, cr, .01);
     Object.assign(info, { face: fl, ratio, socket: eyes / Math.max(.01, fh) });
-    if (fl < .3 && scene - fl > .1) say('光线', 90, '脸比背景暗太多。让她转向亮的一边，或者先点一下她的脸再拍。');
+    if (fl < .2 && scene - fl > .16) say('光线', 90, '脸比背景暗太多。让她转向亮的一边，或者先点一下她的脸再拍。');
     else if (fl < .16) say('光线', 86, '太暗了。走到亮一点的灯旁边，让光照在她脸上。');
     else if (fl > .5 && eyes / fh < .42 && ratio > .7) say('光线', 66, '光从头顶直晒，眼窝有黑影。带她到树荫或屋檐下拍。');
     else if (ratio < .42 && f.front > .6) say('光线', 58, '脸一半太黑。让她往光那边转一点，两边都看得清。');

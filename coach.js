@@ -58,22 +58,22 @@ export function relax(f, W, H, keep, b) {
 
 // 理想取景框（可能超出画面，超出的部分就是要提示走位的方向）
 // style：center 居中 / third 三分线 / wide 人小景大 / auto 看她脸朝哪边
-export const STYLE = { center: '居中', third: '三分线', thirdL: '三分线', thirdR: '三分线', wide: '人小景大' };
+export const STYLE = { center: '居中', third: '三分线', thirdL: '三分线', thirdR: '三分线', wide: '人小景大', wideL: '人小景大', wideR: '人小景大' };
 const spread = b => (b.maxX - b.minX) / Math.max(1, b.footY - b.top) > .62; // 手臂张开：放中间，不然手会被切掉
 export const styleOf = (b, shot, style) => style && style !== 'auto' ? style : shot === 'close' || (shot === 'full' && spread(b)) ? 'center' : Math.abs(b.look) > .2 ? 'third' : 'center';
 /** 定下来就不再变：三分线连左右也定住，免得她一转头圆点就跳 */
 export const settle = (b, shot, style) => { const s = styleOf(b, shot, style); return s === 'third' ? (Math.abs(b.look) > .1 && b.look < 0 ? 'thirdL' : 'thirdR') : s; };
 export function idealFrame(b, shot, aspect, style = 'auto') {
-  style = styleOf(b, shot, style); let top = b.headTop, bottom, head, foot;
-  if (shot === 'full') { top = b.top; bottom = b.footY; head = style === 'wide' ? .34 : .17; foot = style === 'wide' ? .12 : .075; }
-  else if (shot === 'half') { bottom = b.hasKnees || b.kneeY > b.hipY ? b.hipY + .42 * (b.kneeY - b.hipY) : b.hipY + b.torso * .35; head = style === 'wide' ? .26 : .14; foot = 0; }
+  style = styleOf(b, shot, style); const wide = style.startsWith('wide'); let top = b.headTop, bottom, head, foot;
+  if (shot === 'full') { top = b.top; bottom = b.footY; head = wide ? .34 : .17; foot = wide ? .12 : .075; }
+  else if (shot === 'half') { bottom = b.hasKnees || b.kneeY > b.hipY ? b.hipY + .42 * (b.kneeY - b.hipY) : b.hipY + b.torso * .35; head = wide ? .26 : .14; foot = 0; }
   else { bottom = b.shoulderY + b.shoulderW * .42; head = .1; foot = 0; }
   let h = (bottom - top) / (1 - head - foot), w = h * aspect, grow = 1;
   const need = shot === 'full' ? (b.maxX - b.minX) * 1.14 : shot === 'half' ? b.shoulderW * 1.5 : b.shoulderW * 1.05;
   if (w < need) { grow = need / w; w *= grow; h *= grow; }
   const mid = shot === 'full' ? (b.minX + b.maxX) / 2 * .5 + b.cx * .5 : b.eye.x * .6 + b.cx * .4;
   // 脸朝哪边，哪边多留一点空间
-  const side = style === 'thirdL' ? -1 : style === 'thirdR' ? 1 : Math.abs(b.look) > .1 ? Math.sign(b.look) : 1, x = mid - w / 2 + (style.startsWith('third') ? side * w * .155 : b.look * w * .05);
+  const side = /L$/.test(style) ? -1 : /R$/.test(style) ? 1 : Math.abs(b.look) > .1 ? Math.sign(b.look) : 1, x = mid - w / 2 + (/^third|[LR]$/.test(style) ? side * w * .155 : b.look * w * .05);
   const y = shot === 'full' ? bottom + h * foot - h : bottom - h + (grow > 1 ? (h - h / grow) * .35 : 0);
   const box = shot === 'full' ? { l: b.minX - b.d * 1.6, r: b.maxX + b.d * 1.6, t: top - b.d * .8, b: bottom + b.d * .5 } : { l: b.eye.x - b.d * 2, r: b.eye.x + b.d * 2, t: top - b.d * .4, b: b.chinY };
   if (b.upBox) { box.l = Math.min(box.l, b.upBox.l); box.r = Math.max(box.r, b.upBox.r); box.t = Math.min(box.t, b.upBox.t); } // 举起来的手不能切

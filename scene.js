@@ -11,7 +11,7 @@ const blur = (a, w, h, r) => { // 两次方框模糊，够用又快
 const norm = a => { let m = 0, n = 1e9; for (const v of a) { if (v > m) m = v; if (v < n) n = v; } const k = 1 / (m - n || 1); return a.map(v => (v - n) * k); };
 
 /** 画面里什么最抢眼。返回 0~1 的热度图 */
-export function saliency(src, W, H, tap) {
+export function saliency(src, W, H, tap, flat) {
   const w = W >= H ? 128 : Math.round(128 * W / H), h = W >= H ? Math.round(128 * H / W) : 128, [c, x] = cv(w, h); x.drawImage(src, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, n = w * h, L = new Float32Array(n), A = new Float32Array(n), B = new Float32Array(n), m = [0, 0, 0];
   for (let i = 0; i < n; i++) { const r = d[i * 4] / 255, g = d[i * 4 + 1] / 255, b = d[i * 4 + 2] / 255; L[i] = r * .3 + g * .59 + b * .11; A[i] = (r - g) * 1.1; B[i] = (r + g) / 2 - b; }
   const l1 = blur(L, w, h, 1), a1 = blur(A, w, h, 2), b1 = blur(B, w, h, 2); for (let i = 0; i < n; i++) { m[0] += l1[i]; m[1] += a1[i]; m[2] += b1[i]; } m.forEach((v, i) => { m[i] = v / n; });
@@ -20,12 +20,12 @@ export function saliency(src, W, H, tap) {
   const ed = norm(blur(e, w, h, 5)), f = new Float32Array(n), cs = new Float32Array(n);
   for (let i = 0; i < n; i++) { f[i] = Math.hypot((l1[i] - m[0]) * .8, (a1[i] - m[1]) * 2, (b1[i] - m[2]) * 1.5); cs[i] = Math.hypot((l1[i] - l2[i]) * .9, (a1[i] - a2[i]) * 2, (b1[i] - b2[i]) * 1.5); }
   const F = norm(f), C = norm(cs), S = new Float32Array(n);
-  for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) { const i = y * w + q, u = q / w, v = y / h, pr = .45 + .55 * gs(Math.hypot((u - .5) * .9, v - .52), .32), t = tap ? .12 + gs(Math.hypot((u - tap[0]) * w / h, v - tap[1]), .13) * 1.6 : 1; S[i] = (F[i] * .35 + C[i] * .75) * (.45 + .55 * ed[i]) * pr * t; }
+  for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) { const i = y * w + q, u = q / w, v = y / h, pr = flat ? 1 : .45 + .55 * gs(Math.hypot((u - .5) * .9, v - .52), .32), t = tap ? .12 + gs(Math.hypot((u - tap[0]) * w / h, v - tap[1]), .13) * 1.6 : 1; S[i] = (F[i] * .35 + C[i] * .75) * (.45 + .55 * ed[i]) * pr * t; }
   return { s: norm(blur(S, w, h, 2)), w, h, L, e };
 }
 
 /** 横贯画面的长线（海平线、桌沿、地平线）在多高，没有就是 null */
-function horizon({ L, w, h }) {
+export function horizon({ L, w, h }) {
   let best = 0, at = null; const r = 2;
   for (let y = Math.round(h * .12); y < h * .88; y++) { let pos = 0, neg = 0, n = 0; for (let x = 0; x < w; x += 2) { const g = L[(y + r) * w + x] - L[(y - r) * w + x]; if (g > .07) pos++; else if (g < -.07) neg++; n++; } const k = Math.max(pos, neg) / n; if (k > best) { best = k; at = y / h; } }
   return best > .68 ? at : null;

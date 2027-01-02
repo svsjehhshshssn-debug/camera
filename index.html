@@ -81,7 +81,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
       <label class="b big sec" id="vidL" for="vid2"><i></i><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 11 6-3.5v9L15 13z"/></svg><span>录像抓拍</span></label>
       <label class="b big sec" id="pickL" for="pick"><i></i><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><span>选照片修图</span></label>
     </div>
-    <small id="ver">2.2 版</small>
+    <small id="ver">3.0 版</small>
     <small id="note">照片只在这台手机上处理，不会上传。</small>
     <small id="add" hidden>想像 App 一样用：点 Safari 的分享按钮，选“添加到主屏幕”。</small>
   </div>
@@ -114,7 +114,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #auto{padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:var(--dim)}
 #auto i{width:46px;height:27px;border-radius:14px;background:#4d2f4a;position:relative;transition:.2s}#auto i::after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.2s}
 #auto[aria-checked=true] i{background:var(--hot)}#auto[aria-checked=true] i::after{left:22px}
-@media(max-height:560px){#cam{flex-flow:row wrap}#cam header{width:100%;min-height:54px}#stage{height:calc(100% - 54px)}.chips{flex-direction:column}#bar{grid-template-columns:auto;gap:12px}#thumb,#auto{justify-self:center}}
+@media(max-height:560px) and (orientation:landscape){#cam{display:grid;grid-template-columns:1fr 250px;grid-template-rows:auto 1fr auto auto}#cam header{grid-column:2;grid-row:1;min-height:60px;padding:4px}#camX{order:-1}#stage{grid-column:1;grid-row:1/5}#films{grid-column:2;grid-row:2;flex-wrap:wrap;overflow-y:auto;align-content:flex-start;padding:4px 8px}#who{grid-column:2;grid-row:3;padding:4px}#who button{padding:0 14px;font-size:14px}#who span{display:none}#bar{grid-column:2;grid-row:4;grid-template-columns:44px 1fr 72px 1fr 44px;padding:4px 8px 8px;gap:2px}#shut,#shut svg{width:72px;height:72px}#thumb{width:44px;height:44px}#cue{font-size:18px}#poseT{font-size:14px}}
 </style>
 <input class="pic" id="pick" type="file" accept="image/*" multiple aria-label="选照片"><input class="pic" id="sys" type="file" accept="image/*" capture="environment" aria-label="拍照"><input class="pic" id="vid2" type="file" accept="video/*" capture="environment" aria-label="录像">
 
@@ -134,7 +134,23 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #shoot{position:sticky;bottom:0;display:grid;grid-template-columns:1.7fr 1fr;gap:10px;padding:10px 0 14px;background:linear-gradient(transparent,#33152f 22%)}#shoot .big{min-height:56px;margin:0}#shoot .sec{font-size:16px}#shoot.alt{grid-template-columns:1fr 1fr;gap:8px}#shoot.alt .big{min-height:48px}#liveB{grid-column:1/-1;background:var(--hot);display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:16px;padding:0 14px;font-size:18px;font-weight:650;color:var(--on)}
 #ownB{align-self:flex-start;display:flex;align-items:center;font-size:15px;color:#ffe3d6;text-decoration:underline;text-underline-offset:4px;margin:-6px 0}#ownB[hidden]{display:none}
 #poseB{position:absolute;left:10px;top:158px;width:104px;min-height:44px;padding:0;border-radius:22px;background:#fff3ea;color:#4a1420;font-size:16px;font-weight:700;z-index:2}#guide.intro~#poseB,#guide.big~#poseB{display:none}#guide{transition:width .3s}#guide.intro{width:min(46%,210px)}
-#guide{position:absolute;left:10px;top:10px;width:104px;padding:0;line-height:0;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #fff;z-index:2}#guide.big{width:210px}#guide svg{width:100%;height:auto;display:block}
+#guide{position:absolute;left:10px;top:10px;width:104px;padding:0;line-height:0;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #fff;z-index:2}#guide.big{width:210px}
+#setB{position:absolute;right:10px;top:10px;background:#170b18b8;color:#fff;z-index:2}
+#far{position:absolute;right:10px;top:64px;max-width:56%;padding:7px 11px;border-radius:12px;background:#170b18b8;color:#fff;font-size:14px;font-weight:600;line-height:1.45;text-align:right;pointer-events:none;white-space:pre-line}#far b{color:#ffb79f;font-weight:700}#far i{font-style:normal;color:#a6ecb4}
+#cd{position:absolute;inset:0;display:grid;place-items:center;font-size:150px;font-weight:700;color:#fff;text-shadow:0 4px 30px #000a;pointer-events:none}#cd[hidden]{display:none}
+#who{display:flex;justify-content:center;gap:4px;padding:6px 8px 0}#who button{min-height:38px;padding:0 13px;border-radius:19px;font-size:15px;font-weight:600;color:var(--dim)}#who button[aria-pressed=true]{color:#ffb79f;background:#2a1529}
+#stage.white::after{content:"";position:absolute;inset:0;background:#fff8f0;z-index:3}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;overflow-y:auto;background:#2a1529;border-radius:22px 22px 0 0;padding:6px 18px calc(18px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -14px 50px #000a}#sheet[hidden]{display:none}
+.st{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#2a1529;font-size:19px;padding:4px 0}
+.sr{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:54px;padding:5px 0}.sr.o{display:block;padding:8px 0}.sn{font-size:17px;font-weight:600}.sn small{display:block;font-size:14px;font-weight:400;line-height:1.35;color:var(--dim);margin-top:2px}
+.sg{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.sg button{min-height:42px;padding:0 15px;border-radius:21px;background:#46233f;font-size:15px;color:#fff3ea}.sg button[aria-pressed=true]{background:#ffdccf;color:#4a1420;font-weight:700}
+.sw{padding:0;min-width:56px;display:grid;place-items:center;flex:none}.sw i{width:52px;height:31px;border-radius:16px;background:#5b3a57;position:relative;transition:.2s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:25px;height:25px;border-radius:50%;background:#fff;transition:.2s}.sw[aria-checked=true] i{background:var(--hot)}.sw[aria-checked=true] i::after{left:24px}
+.ed{position:fixed;inset:0;z-index:8;background:#0d060e;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 calc(10px + env(safe-area-inset-bottom))}.ed[hidden]{display:none}
+.ed p{margin:8px 0 0;text-align:center;color:var(--dim);font-size:15px}.ed .ok{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;padding:14px 14px 0;max-width:560px;width:100%;margin:0 auto}.ed .ok .big{min-height:52px;margin:0}.ed .ok .big:disabled{opacity:.45}
+#cropC{flex:1;min-height:0;width:100%;touch-action:none;cursor:grab}#cropR button,#colR button{flex:none;min-height:42px;padding:0 15px;border-radius:21px;background:#2a1529;font-size:15px;color:#fff3ea}#cropR button[aria-pressed=true],#colR button[aria-pressed=true]{background:#ffdccf;color:#4a1420;font-weight:700}
+.rg{display:flex;align-items:center;gap:12px;padding:10px 18px 0}.rg button{width:46px;min-height:46px;padding:0;display:grid;place-items:center;border-radius:50%;background:#2a1529;flex:none}.rg button .i{transform:scaleX(-1)}.rg input{flex:1}.rg output{width:46px;text-align:right;font-variant-numeric:tabular-nums}
+#col .cv{flex:1;min-height:0;display:grid;place-items:center;padding:14px}#colC{max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:4px}#colR{justify-content:center}#colS button{flex:none;width:58px;height:74px;min-height:0;padding:0;border-radius:9px;background:#2a1529 center/cover;position:relative}#colS button[aria-pressed=true]{box-shadow:0 0 0 3px var(--hot)}#colS span{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--hot);color:var(--on);font-size:13px;font-weight:700;line-height:22px}
+#mov{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0d060e}#mov[hidden]{display:none}#movB{position:absolute;left:10px;bottom:12px;min-height:44px;padding:0 16px;border-radius:22px;background:#2a1529d9;font-size:15px}#colB{padding:0 12px;color:#ffb79f;font-weight:600}#guide svg{width:100%;height:auto;display:block}
 #big{position:fixed;inset:0;z-index:9;background:#170b18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}#big svg{max-height:78%;max-width:100%;border-radius:16px}#big p{margin:0;font-size:22px;font-weight:650;text-align:center;line-height:1.35}
 @media(min-width:700px) and (orientation:landscape){#plan .m{max-width:760px}}
 </style>
@@ -157,8 +173,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
     <div id="hd"><div id="cue" role="status">对准她</div><div id="poseT" hidden></div></div>
     <button class="ic" id="snd" aria-label="语音提示" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="m17 10 4 4m0-4-4 4"/></svg></button>
   </header>
-  <div id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="pre"></canvas><canvas id="ov"></canvas><button id="guide" aria-label="照着这样摆，点一下放大" hidden></button><button id="poseB" hidden>换姿势</button><div id="say" hidden></div><div id="zooms" role="group" aria-label="变焦" hidden></div><img id="pop" alt="刚拍好的照片" hidden><div id="flash"></div></div>
+  <div id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="pre"></canvas><canvas id="ov"></canvas><button id="guide" aria-label="照着这样摆，点一下放大" hidden></button><button id="poseB" hidden>换姿势</button><div id="say" hidden></div><div id="zooms" role="group" aria-label="变焦" hidden></div><img id="pop" alt="刚拍好的照片" hidden><div id="flash"></div><button class="ic" id="setB" aria-label="相机设置"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button><div id="far" hidden></div><div id="cd" hidden></div></div>
   <div id="films" role="group" aria-label="胶片色调"></div>
+  <div id="who" role="group" aria-label="AI 摄影师"><button data-w="auto">自动</button><button data-w="man">人像<span>摄影师</span></button><button data-w="land">风景<span>摄影师</span></button></div>
   <div id="bar">
     <button id="thumb" aria-label="看照片"><span hidden></span></button>
     <button id="aiB"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><path d="m12 8 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2z" fill="currentColor" stroke="none"/></svg><span>AI 构图</span></button>
@@ -166,6 +183,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
     <button id="auto" role="switch" aria-checked="true"><i></i><span>自动拍</span></button>
     <button class="ic" id="flip" aria-label="切换前后镜头"><svg class="i" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 5v4h-4M20 13a8 8 0 0 1-14 4l-2-2M4 19v-4h4"/></svg></button>
   </div>
+  <div id="sheet" role="dialog" aria-label="相机设置" hidden></div>
 </section>
 
 <style>
@@ -179,8 +197,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #cmp{position:absolute;right:8px;bottom:8px;padding:0 15px;border-radius:22px;background:#2a1529dd;font-size:15px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .row{display:flex;gap:8px;overflow-x:auto;padding:10px 14px 0;scrollbar-width:none}.row::-webkit-scrollbar{display:none}
 .row button{flex:none}
-#styles button{padding:0;width:74px;color:var(--dim);font-size:13px;min-height:0}#styles i{display:block;height:94px;border-radius:10px;background:var(--panel) center/cover}#styles i{position:relative}#styles em{position:absolute;left:5px;top:5px;font-style:normal;font-size:12px;line-height:1;padding:4px 6px;border-radius:8px;background:#ffdccf;color:#6d1a0c;font-weight:650}#styles span{display:block;padding:5px 0 0;white-space:nowrap}#styles button[aria-pressed=true]{color:#fff;font-weight:650}#styles button[aria-pressed=true] i{box-shadow:inset 0 0 0 3px var(--hot)}
-#tabs{justify-content:space-between}#tabs button{padding:0 9px;color:var(--dim);font-size:15px}#tabs button[aria-pressed=true]{color:#ffb79f;font-weight:650}
+#styles button{padding:0;width:74px;color:var(--dim);font-size:13px;min-height:0}#styles i{display:block;height:94px;border-radius:10px;background:var(--panel) center/cover}#styles i{position:relative}#styles i .i{position:absolute;inset:0;margin:auto;width:30px;height:30px}#styles em{position:absolute;left:5px;top:5px;font-style:normal;font-size:12px;line-height:1;padding:4px 6px;border-radius:8px;background:#ffdccf;color:#6d1a0c;font-weight:650}#styles span{display:block;padding:5px 0 0;white-space:nowrap}#styles button[aria-pressed=true]{color:#fff;font-weight:650}#styles button[aria-pressed=true] i{box-shadow:inset 0 0 0 3px var(--hot)}
+#tabs button{flex:none;padding:0 10px;color:var(--dim);font-size:15px}#tabs button[aria-pressed=true]{color:#ffb79f;font-weight:650}
 #sl{display:flex;align-items:center;gap:14px;padding:0 20px}#sl output{width:34px;text-align:right;font-variant-numeric:tabular-nums}
 input[type=range]{flex:1;appearance:none;-webkit-appearance:none;height:44px;background:none;margin:0}
 input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--hot) var(--p,50%),#4d2f4a 0)}input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:#4d2f4a}input[type=range]::-moz-range-progress{height:5px;border-radius:3px;background:var(--hot)}
@@ -189,12 +207,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 #acts{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;padding:14px 14px 8px;max-width:560px;width:100%;margin:0 auto}#acts .big{min-height:52px;margin:0}
 #tip{text-align:center;font-size:14px;color:var(--dim);padding:0 14px 12px;min-height:33px}
 </style>
+<style>@media(max-height:560px) and (orientation:landscape){#view{display:grid;grid-template-columns:1fr 330px;grid-template-rows:auto auto auto auto 1fr auto auto}#view header,#styles,#tabs,#sl,#strip,#acts,#tip,#adv{grid-column:2;min-width:0}#pw{grid-column:1;grid-row:1/9;margin:8px}#acts{padding:8px 12px 4px}#strip{align-self:end}#adv{position:absolute;left:12px;bottom:12px;max-width:48%;z-index:3}}#view[hidden]{display:none}</style>
 <section id="view" class="v" hidden>
   <header>
     <button class="ic" id="back" aria-label="返回"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="cnt"></span>
-    <button id="all" hidden></button><button class="ic" id="del" aria-label="删除这张"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/></svg></button>
+    <button id="all" hidden></button><button id="colB" hidden>拼图</button><button class="ic" id="del" aria-label="删除这张"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/></svg></button>
   </header>
-  <div id="pw"><img id="img" alt="修好的照片"><div id="busy" role="status" hidden>正在出片…</div><button id="cmp">按住看原图</button></div>
+  <div id="pw"><img id="img" alt="修好的照片"><div id="busy" role="status" hidden>正在出片…</div><button id="cmp">按住看原图</button><video id="mov" playsinline loop muted hidden></video><button id="movB" hidden>动态</button></div>
   <div id="adv" role="status" hidden></div>
   <div class="row" id="styles" role="group" aria-label="风格"></div>
   <div class="row" id="tabs" role="group" aria-label="调整项目"></div>
@@ -202,6 +221,20 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
   <div class="row" id="strip" role="group" aria-label="已拍的照片"></div>
   <div id="acts"><button class="big sec" id="more">继续拍</button><button class="big pri" id="save">保存照片</button></div>
   <div id="tip" role="status">也可以长按照片，存到手机相册</div>
+</section>
+<section id="crop" class="ed" hidden>
+  <canvas id="cropC" aria-label="拖动照片，双指放大"></canvas>
+  <p>拖动照片，双指放大</p>
+  <div class="row" id="cropR" role="group" aria-label="画面比例"></div>
+  <div class="rg"><button id="cropT" aria-label="旋转九十度"><svg class="i" viewBox="0 0 24 24"><path d="M5 11a7 7 0 1 1 2 6M5 6v5h5"/></svg></button><input id="cropA" type="range" min="-15" max="15" step=".5" aria-label="拉直"><output id="cropV"></output></div>
+  <div class="ok"><button class="big sec" id="cropX">取消</button><button class="big pri" id="cropO">用这个</button></div>
+</section>
+<section id="col" class="ed" hidden>
+  <div class="cv"><canvas id="colC"></canvas></div>
+  <p id="colM"></p>
+  <div class="row" id="colR"></div>
+  <div class="row" id="colS" role="group" aria-label="选照片"></div>
+  <div class="ok"><button class="big sec" id="colX">取消</button><button class="big pri" id="colO">做成一张</button></div>
 </section>
 <script type="module" src="./app.js"></script>
 <script>const old = !!navigator.serviceWorker?.controller; navigator.serviceWorker?.addEventListener('controllerchange', () => { if (old && !document.getElementById('home').hidden) location.reload(); }); navigator.serviceWorker?.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(e => console.warn(e));</script>
