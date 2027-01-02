@@ -116,8 +116,8 @@ void main(){float z=texture(dep,uv).r;float rr=R*z;vec3 c=vec3(0.);float w=0.;
  vec3 x=texture(s,q).rgb;float bg=1.-texture(a,q).r;float k=max(bg*bg,.0008)*(.35+2.6*pow(lum(x),5.))*(.25+texture(dep,q).r);c+=x*k;w+=k;}
  o=vec4(c/w,1.);}`,
   // 去毛点：一层一层往外找颜色相近的点取平均，边缘和发丝不动。亮度和颜色分开算，彩色噪点压得更狠
-  clean: `uniform sampler2D s;uniform vec2 px;uniform float st,ty,tc;
-void main(){vec3 c=texture(s,uv).rgb;float y0=lum(c);vec3 h0=c-y0;float k=mix(3.,.85,smoothstep(.05,.5,y0)),iy=1./(ty*ty*k*k),ic=1./(tc*tc*k*k),sy=0.,wy=0.,wc=0.;vec3 sc=vec3(0.);
+  clean: `uniform sampler2D s;uniform vec2 px;uniform float st,ty,tc,dk;
+void main(){vec3 c=texture(s,uv).rgb;float y0=lum(c);vec3 h0=c-y0;float k=mix(dk,.85,smoothstep(.05,.5,y0)),iy=1./(ty*ty*k*k),ic=1./(tc*tc*k*k),sy=0.,wy=0.,wc=0.;vec3 sc=vec3(0.);
  for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec3 q=texture(s,uv+vec2(i,j)*st*px).rgb;float y=lum(q),d=y-y0;vec3 h=q-y,e=h-h0;float g=(i==0?6.:abs(i)==1?4.:1.)*(j==0?6.:abs(j)==1?4.:1.);
   float a=g*exp(-d*d*iy),b=g*exp(-dot(e,e)*ic-d*d*iy*.12);sy+=y*a;wy+=a;sc+=h*b;wc+=b;}
  o=vec4(clamp(sy/wy+sc/wc,0.,1.),1.);}`,
@@ -226,7 +226,7 @@ function sideOf(t0, f) {
   const a = at(50, 205), b = at(280, 425), [l, r] = a[0] < b[0] ? [a[1], b[1]] : [b[1], a[1]]; return clamp((r - l) / .12, -1, 1);
 }
 /** 脸该多亮：本来就够亮的不动，暗的补一多半，夜里还是夜里的样子 */
-export const faceGoal = l => l > .66 ? l - (l - .66) * .4 : l > .61 ? l : Math.min(l + .18, l + (.615 - l) * .62);
+export const faceGoal = l => l > .66 ? l - (l - .66) * .4 : l > .63 ? l : Math.min(l + .19, l + (.635 - l) * .66);
 const p0 = s => s.cool; // 背景里有多少冷色（天、海）：有就说明是晚霞，不是黄灯，别去掉暖色
 function stats(src, alpha) { // 背景决定冷暖和风格，衣服颜色不参与
   const c = clone(src, 96, 128), d = ctx2(c, 1).getImageData(0, 0, 96, 128).data, ad = alpha && ctx2(clone(alpha, 96, 128), 1).getImageData(0, 0, 96, 128).data, hist = new Uint32Array(256), bg = [0, 0, 0], nt = [0, 0, 0];
@@ -362,8 +362,8 @@ export class Lab {
 
   // 先量一下有多少毛点，再决定去多少：白天的照片几乎不动，室内晚上的多去一点
   denoise(c) {
-    const s = this.noise = noiseOf(c); if (s < .0022) return c; const w = c.width, h = c.height, px = [1 / w, 1 / h], ty = clamp(s * 3.1, .008, .075), tc = clamp(s * 6.5, .025, .16);
-    const t = tex(c), a = target(w, h), b = target(w, h); draw('clean', { s: t, px, st: 1, ty, tc }, a); draw('clean', { s: a.t, px, st: 2, ty: ty * .75, tc }, b); if (s > .0045) { draw('clean', { s: b.t, px, st: 4, ty: ty * .55, tc: tc * .8 }, a); draw('back', { s: a.t, s0: t, k: .22 }, { w, h }); } else draw('back', { s: b.t, s0: t, k: .3 }, { w, h });
+    const s = this.noise = noiseOf(c); if (s < .0022) return c; const w = c.width, h = c.height, px = [1 / w, 1 / h], dk = mix(1.3, 3, ss(.005, .014, s)), ty = clamp(s * 3.1, .008, .075), tc = clamp(s * 6.5, .025, .16);
+    const t = tex(c), a = target(w, h), b = target(w, h); draw('clean', { s: t, px, st: 1, ty, tc, dk }, a); draw('clean', { s: a.t, px, st: 2, ty: ty * .7, tc, dk }, b); if (s > .008) { draw('clean', { s: b.t, px, st: 4, ty: ty * .5, tc: tc * .8, dk }, a); draw('back', { s: a.t, s0: t, k: .22 }, { w, h }); } else draw('back', { s: b.t, s0: t, k: .3 }, { w, h });
     ctx2(c).drawImage(glc, 0, 0); freeT(t, a, b); return c;
   }
 
@@ -445,7 +445,7 @@ export class Lab {
     // 整张只轻轻调一点，差得多的那部分只补在人身上
     const gam = clamp(to(st.med, st.med + clamp((.42 - st.med) * .3, -.03, .07)), .72, 1.25), skin1 = Math.pow(nm(p.skinL), gam), gp = f && person ? clamp(Math.log(Math.min(.95, faceGoal(p.skinL))) / Math.log(skin1), .68, 1.18) : 1, nr = clamp((1 - gam * gp) * .9 + (this.noise || 0) * 14, .05, .7), hot = 1 - .8 * ss(.62, .8, p.skinL);
     const br = st.bright || [.85, .05];
-    draw('grade', { s: ts, sk: sk.t, bo: bo.t, al, mA: mA.t, mB, mC: mC.t, bl: bl.t, fine: fine.t, px: [1 / w, 1 / h], S: [w, h], beauty: f ? beauty : beauty * .0, shine: f ? shine : 0, bag: f ? bag : 0, lipK: f ? lip : 0, blurK: blur > .02 ? person : 0, amt, sat: S.sat, con: S.con, fade: S.fade, bloom: S.bloom * mix(.5, 1, hot), grain: S.grain, vig: S.vig * mix(1, .45, ss(.45, .8, st.bgMean)), glow: S.glow, bw: S.bw, lift: S.lift * hot, teal: S.teal, gam, satf: 1, chr: chr.t, nr, gp, wbK: mix(.25, .42, p.cast || 0), person, skinL: p.skinL, wb: st.wb, tone: p.tone, sh: S.sh, hi: S.hi, pts: [lo, hi], glowAt: [clamp(br[0] < .5 ? br[0] - .15 : br[0] + .15, -.05, 1.05), 1 - clamp(br[1] - .2, -.05, .4)], ctr: f ? [f.pt[4][0] / w, 1 - f.pt[4][1] / h] : [.5, .5] }, { w, h });
+    draw('grade', { s: ts, sk: sk.t, bo: bo.t, al, mA: mA.t, mB, mC: mC.t, bl: bl.t, fine: fine.t, px: [1 / w, 1 / h], S: [w, h], beauty: f ? beauty : beauty * .0, shine: f ? shine : 0, bag: f ? bag : 0, lipK: f ? lip : 0, blurK: blur > .02 ? person : 0, amt, sat: S.sat, con: S.con, fade: S.fade, bloom: S.bloom * mix(.5, 1, hot), grain: S.grain, vig: S.vig * mix(1, .45, ss(.45, .8, st.bgMean)), glow: S.glow, bw: S.bw, lift: S.lift * hot, teal: S.teal, gam, satf: 1, chr: chr.t, nr, gp, wbK: mix(.25, .34, p.cast || 0), person, skinL: p.skinL, wb: st.wb, tone: p.tone, sh: S.sh, hi: S.hi, pts: [lo, hi], glowAt: [clamp(br[0] < .5 ? br[0] - .15 : br[0] + .15, -.05, 1.05), 1 - clamp(br[1] - .2, -.05, .4)], ctr: f ? [f.pt[4][0] / w, 1 - f.pt[4][1] / h] : [.5, .5] }, { w, h });
     const out = clone(glc, w, h); freeT(ts, al, gd, dep, m0, mB, m2, ...tmp); return out;
   }
 }
