@@ -1,0 +1,36 @@
+name: 苹果 App
+on:
+  push: { paths: ['ios/**', '.github/workflows/ios.yml'], branches: [main, ios-dev] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 放进网页程序
+        run: |
+          mkdir -p www out && cd .. && for f in *.js index.html title.woff2 icon-192.png models vendor voice; do cp -R "$f" ios/www/; done && rm -f ios/www/sw.js && du -sh ios/www
+      - name: 工程
+        run: brew install xcodegen >/dev/null 2>&1; xcodegen generate && xcodebuild -version
+      - name: 打包给 iPhone
+        id: ipa
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild -project Chupian.xcodeproj -scheme Chupian -configuration Release -sdk iphoneos -derivedDataPath dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee out/build-ios.txt | grep -E "error:|BUILD|warning: .*Sources" | head -60
+          A=dd/Build/Products/Release-iphoneos/Chupian.app; rm -rf Payload; mkdir Payload; cp -R $A Payload/; codesign --force --sign - --timestamp=none Payload/Chupian.app; codesign -dv Payload/Chupian.app 2>&1 | head; ls -la Payload/Chupian.app | head -40; zip -qry out/chupian.ipa Payload; ls -la out
+      - name: 模拟 iPhone 里跑一遍
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild -project Chupian.xcodeproj -scheme Chupian -configuration Debug -sdk iphonesimulator -derivedDataPath dd -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build 2>&1 | tee out/build-sim.txt | grep -E "error:|BUILD" | head -40
+          bash test/sim.sh 900
+      - name: 交回结果
+        if: always()
+        run: |
+          grep -E "error:|warning:" out/build-ios.txt | sort -u | head -80 > out/problems.txt; tail -30 out/build-ios.txt > out/build-tail.txt; grep -E "error:" out/build-sim.txt | sort -u | head -40 >> out/problems.txt; rm -f out/build-ios.txt out/build-sim.txt
+          cd out && git init -q -b ios-build && git config user.name bot && git config user.email bot@users.noreply.github.com && git add -A && git commit -qm "build ${{ github.sha }}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ios-build

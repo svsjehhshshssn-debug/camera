@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDevelopmentRegion</key><string>zh-Hans</string>
+<key>CFBundleDisplayName</key><string>出片相机</string>
+<key>CFBundleName</key><string>出片相机</string>
+<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+<key>LSRequiresIPhoneOS</key><true/>
+<key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
+<key>NSCameraUsageDescription</key><string>用来取景和拍照。照片只在这台手机上处理，不会上传。</string>
+<key>NSPhotoLibraryAddUsageDescription</key><string>把修好的照片存进你的相册。</string>
+<key>NSPhotoLibraryUsageDescription</key><string>让你从相册里选照片来修。</string>
+<key>NSMicrophoneUsageDescription</key><string>只有你自己选择录视频时才会用到。</string>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
+<key>UIApplicationSupportsIndirectInputEvents</key><true/>
+<key>UILaunchScreen</key><dict><key>UIColorName</key><string>Launch</string></dict>
+<key>UIStatusBarStyle</key><string>UIStatusBarStyleLightContent</string>
+<key>UIRequiresFullScreen</key><true/>
+<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+<key>UIApplicationShortcutItems</key><array><dict><key>UIApplicationShortcutItemType</key><string>cam</string><key>UIApplicationShortcutItemTitle</key><string>打开相机</string><key>UIApplicationShortcutItemIconType</key><string>UIApplicationShortcutIconTypeCapturePhoto</string></dict></array>
+<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>com.svsjehhshshssn.chupian</string><key>CFBundleURLSchemes</key><array><string>chupian</string></array></dict></array>
+</dict></plist>
