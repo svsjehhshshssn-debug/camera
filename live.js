@@ -23,7 +23,7 @@ export class Preview {
   }
   draw(vid, look, view, beauty) { // look 换的时候慢慢过渡，不会闪
     const { gl, u } = this; if (gl.isContextLost()) return false; const T = { ...D, ...look }, N = this.now ||= { ...T }; for (const k in D) N[k] = Array.isArray(D[k]) ? N[k].map((a, i) => a + (T[k][i] - a) * .18) : N[k] + (T[k] - N[k]) * .18;
-    gl.viewport(0, 0, this.cv.width, this.cv.height); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vid);
+    gl.viewport(0, 0, this.cv.width, this.cv.height); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vid.bmp || vid);
     gl.uniform4f(u.v, view.x, view.y, view.w, view.h); const r = 1.35 * view.h / this.cv.height * 1.6; gl.uniform2f(u.px, r * this.cv.height / this.cv.width * view.w / view.h, r); gl.uniform1f(u.beauty, beauty); gl.uniform1f(u.seed, Math.random());
     for (const k of ['con', 'sat', 'fade', 'vig', 'grain', 'bw', 'teal', 'gam', 'ev', 'lift', 'tintK']) gl.uniform1f(u[k], N[k]); for (const k of ['sh', 'hi', 'tint']) gl.uniform3fv(u[k], N[k]); gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
   }

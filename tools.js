@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id), el = (t, c, x) => { const e = docum
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
 /* ---------- 设置 ---------- */
-const BASE = { ratio: '3:4', timer: 0, torch: false, grid: true, level: false, touch: false, clip: false, raw: false, fav: 'auto', who: 'auto', direct: false, size: 'std' };
+const BASE = { ratio: '3:4', timer: 0, torch: false, grid: true, level: false, touch: false, clip: false, raw: false, fav: 'auto', who: 'auto', direct: false, size: 'std', auto: true };
 export const cfg = (() => { try { return { ...BASE, ...JSON.parse(localStorage.getItem('cp_cfg') || '{}') }; } catch { return { ...BASE }; } })();
 cfg.torch = false; // 补光灯每次打开都是关的，免得突然亮
 export const saveCfg = () => { try { localStorage.setItem('cp_cfg', JSON.stringify(cfg)); } catch { } };
@@ -22,9 +22,9 @@ export function sheet(box, rows, onSet) {
 
 /* ---------- 手机端得平不平、仰俯多少 ---------- */
 export const tilt = { on: false, roll: 0, up: 0 };
-const feel = e => { const g = e.accelerationIncludingGravity; if (!g || g.y == null) return; const s = (Math.abs(g.y) > Math.abs(g.x) ? g.y : g.x) < 0 ? -1 : 1, x = g.x * s, y = g.y * s, z = g.z * s, n = Math.hypot(x, y); if (n < 1.5) { tilt.on = false; return; }
+export const feel = e => { const g = e.accelerationIncludingGravity; if (!g || g.y == null) return; const s = (Math.abs(g.y) > Math.abs(g.x) ? g.y : g.x) < 0 ? -1 : 1, x = g.x * s, y = g.y * s, z = g.z * s, n = Math.hypot(x, y); if (n < 1.5) { tilt.on = false; return; }
   let r = Math.atan2(x, y) * 180 / Math.PI; r = ((r + 45) % 90 + 90) % 90 - 45; const u = -Math.atan2(z, n) * 180 / Math.PI, k = tilt.on ? .22 : 1; tilt.roll += (r - tilt.roll) * k; tilt.up += (u - tilt.up) * k; tilt.on = true; };
-let felt = false;
+let felt = !!window.__ios; // 苹果 App 里由手机自己报，不用再问
 export async function startTilt(ask) { // iPhone 要先点允许；安卓不用
   if (felt) return true; const M = window.DeviceMotionEvent; if (!M) return false;
   if (M.requestPermission) { if (!ask) return false; try { if (await M.requestPermission() !== 'granted') return false; } catch { return false; } }

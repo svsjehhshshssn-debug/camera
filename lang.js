@@ -1,5 +1,6 @@
 // 中英文切换：界面照常写中文，选了英文就按这张表换掉；新冒出来的文字也会自动换
 const D = {
+'已经在手机相册里了': 'Saved in your Photos', '点“保存照片”，存到手机相册': 'Tap Save photo to add it to Photos', '相机没有打开。到 iPhone 的 设置 → 出片相机，把“相机”打开，再回来点一次。': 'The camera did not open. On your iPhone go to Settings → 出片相机, turn on Camera, then come back and tap again.', '没有相册权限。到 iPhone 的 设置 → 出片相机，把“照片”打开': 'No access to Photos. Go to Settings → 出片相机 and turn on Photos', '正在存到相册…': 'Saving to Photos…', '实况照片': 'Live Photo', '实况': 'Live', '存到相册后，长按照片会动': 'In Photos, press and hold to see it move', '拍完自动存到相册': 'Save to Photos automatically', '不用再一张一张点保存': 'No need to save each photo yourself', '相机拍到的最大原图也存一张，手机支持就是 4800 万像素': 'Also save the largest original, 48 MP if your iPhone supports it', '高清约 1200 万像素，修图慢一点；手机内存不够会自动用标准': 'HD is about 12 MP and takes longer to edit. Uses standard if memory is low',
 // 首页
 '出片相机': 'Chupian Camera', '打开相机': 'Open camera', '打开相机 · AI 构图': 'Open camera · AI framing', '点这里开始拍': 'Tap to start', '重新载入': 'Reload', '正在打开相机…': 'Opening the camera…',
 '第一次要登录 Claude，再点“允许”用摄像头。以后直接打开。': 'The first time, sign in to Claude and tap Allow for the camera. After that it opens directly.',

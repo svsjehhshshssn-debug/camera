@@ -1,5 +1,5 @@
 // 成片：在精修过的底图上重新布光、换氛围、排版。一张照片出一组完全不同的作品
-import { GL } from './photo.js';
+import { GL, faceGoal } from './photo.js';
 const { mk, ctx2 } = GL, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 GL.add({
@@ -16,7 +16,7 @@ vec3 scr(vec3 a,vec3 b){return 1.-(1.-clamp(a,0.,1.))*(1.-clamp(b,0.,1.));}
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){vec2 as=vec2(S.x/S.y,1.);vec4 F=texture(f,uv);float a=F.a*person;vec3 c=F.rgb,fi_=texture(fi,uv).rgb;
  float gd=texture(g,uv).r*person;vec3 b=mix(texture(bo,uv).rgb,fi_,max(bgFill,smoothstep(.02,.5,a)*.999+gd*0.));
- {float l=lum(b);b=mix(vec3(l),b,bgSat);b*=1.-bgDark*(.75+.5*smoothstep(.15,.75,length((uv-ctr)*as)));b=mix(b,(vec3(lum(b))*.55+b*.45)*tint*1.25,tintK);b+=(1.-b)*b*lift;}
+ {float l=lum(b);b=mix(vec3(l),b,bgSat);b*=1.-bgDark*(.75+.5*smoothstep(.15,.75,length((uv-ctr)*as)))*(bgDark>0.?1.-.8*smoothstep(.5,.85,l):1.);b=mix(b,(vec3(lum(b))*.55+b*.45)*tint*1.25,tintK);b+=(1.-b)*b*lift;}
  // 太阳
  float d=length((uv-sun)*as)/sunR;vec3 glow=sunC*(1.15*exp(-d*d*16.)+.62*exp(-d*d*2.6)+.34*exp(-d*1.25));
  b=scr(b,glow*sunK);
@@ -31,28 +31,32 @@ void main(){vec2 as=vec2(S.x/S.y,1.);vec4 F=texture(f,uv);float a=F.a*person;vec
  vec3 x=mix(b,c,a);x+=(texture(s,uv).rgb-mix(fi_,F.rgb,a))*smoothstep(.03,.35,a); // 衣服边缘以原图为准，不漏出背景的亮边
  x=scr(x,glow*sunK*.3*(1.-.5*a)+hazeC*hazeK*(.25+.75*exp(-d*.9))*(1.-.62*a));
  o=vec4(x,1.);}`,
-  finish: `uniform sampler2D s,bl,al,sk,cl,fi;uniform vec2 S,ctr;uniform float clar,hdr,con,sat,fade,bloom,grain,vig,bw,teal,hal,person,gam,ex,fr,wt;uniform vec3 sh,hi;
+  finish: `uniform sampler2D s,bl,al,sk,cl,fi;uniform vec2 S,ctr;uniform float clar,hdr,con,sat,fade,bloom,grain,vig,bw,teal,hal,person,gam,ex,fr,wt,keepK;uniform vec3 sh,hi;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-void main(){vec3 c=texture(s,uv).rgb;float a=texture(al,uv).r*person,sk_=texture(sk,uv).r*person;vec3 g=texture(bl,uv).rgb;
+vec3 raise(vec3 c,float g){c=max(c,0.);float l=lum(c);vec3 r=c*(pow(max(l,.002),g)/max(l,.002));float m=max(r.r,max(r.g,r.b));if(m>1.)r=mix(r/m,vec3(1.),.35*min(1.,m-1.));return mix(r,pow(c,vec3(g)),.3);}
+void main(){vec3 c=texture(s,uv).rgb,c0=c;float a=texture(al,uv).r*person,sk_=texture(sk,uv).r*person;vec3 g=texture(bl,uv).rgb;
  // 提暗部、压亮部，再加一点层次感
- vec3 lo=texture(cl,uv).rgb;float am=smoothstep(.1,.9,a);float ll=mix(max(lum(lo),lum(texture(fi,uv).rgb)*.9),lum(lo),am);lo=mix(mix(c,lo,.25),lo,am);c*=mix(1.,clamp(pow(.46/max(ll,.05),.3),.8,1.55),hdr);c+=(texture(s,uv).rgb-lo)*clar*(.45+.55*a)*(1.-.62*sk_);c=clamp(c,0.,1.);
+ vec3 lo=texture(cl,uv).rgb;float am=smoothstep(.1,.9,a);float ll=mix(max(lum(lo),lum(texture(fi,uv).rgb)*.9),lum(lo),am);lo=mix(mix(c,lo,.25),lo,am);c*=mix(1.,clamp(pow(.46/max(ll,.05),.3),.82,1.28),hdr);{vec3 e=texture(s,uv).rgb-lo;c+=mix(vec3(lum(e)),e,.5)*clar*(.55+.3*a)*(1.-.75*sk_);}c=clamp(c,0.,1.);
  // 给人补光：脸最多、身上其次、背景一点点，像旁边有人举着反光板
- if(ex<.999){float fd=length((uv-ctr)*vec2(S.x/S.y,1.))/fr,e=pow(ex,mix(.3,.72,a)+.28*a*exp(-fd*fd));if(a<.5)e=max(e,.86);float l0=lum(c);vec3 q=pow(c,vec3(e));q=mix(vec3(lum(q)),q,1.+.55*(1.-e));c=mix(c,q,smoothstep(.02,.34,l0));}
+ if(abs(ex-1.)>.001){float fd=length((uv-ctr)*vec2(S.x/S.y,1.))/fr,e=pow(ex,mix(.3,.72,a)+.28*a*exp(-fd*fd));if(a<.5)e=clamp(e,.93,1.03);float l0=lum(c);vec3 q=raise(c,e);q=mix(c,q,1.-.6*smoothstep(.72,.95,l0)*step(e,1.));c=mix(c,q,smoothstep(.02,.3,l0));}
  if(wt>.01){vec3 q=pow(c,vec3(.84));c=mix(c,mix(vec3(lum(q)),q,.84)*vec3(.995,1.,1.012),wt*.75*sk_);}
- c=1.-(1.-c)*(1.-g*bloom);c=1.-(1.-c)*(1.-vec3(1.,.28,.1)*lum(g)*hal);c=pow(c,vec3(gam));
+ c=1.-(1.-c)*(1.-g*bloom);c=1.-(1.-c)*(1.-vec3(1.,.28,.1)*lum(g)*hal);c=pow(clamp(c,0.,1.),vec3(gam));
  c=mix(c,c*c*(3.-2.*c),con*1.6*(1.-.45*sk_));float L=lum(c);vec3 t=sh*(1.-smoothstep(0.,.55,L))+hi*smoothstep(.35,.95,L);c+=t*(1.-.5*sk_);
  float gr=max(0.,c.g-max(c.r,c.b)),bu=max(0.,c.b-max(c.r,c.g));c+=(vec3(-.2,-.32,.12)*gr+vec3(-.18,.14,0.)*bu)*teal*1.5*(1.-max(sk_,a*.4));
  c=mix(vec3(lum(c)),c,1.+(sat-1.)*(1.-.45*sk_));c=mix(c,vec3(dot(c,vec3(.4,.5,.1))),bw);if(bw>.5)c+=(sh*(1.-smoothstep(0.,.55,lum(c)))+hi*smoothstep(.35,.95,lum(c)))*bw;c=c*(1.-fade)+fade;
+ {float d=sk_*(1.-smoothstep(.2,.55,lum(texture(cl,uv).rgb)))*smoothstep(.06,.2,lum(c))*(1.-.6*bw);c=mix(c,raise(c,.8),d);} // 下巴、脖子上的影子补一点光，不让它越修越黑
+ c=max(c,0.);{float l1=lum(c),l0=max(lum(c0),.03);vec3 n=c0*(l1/l0);float m=max(n.r,max(n.g,n.b));if(m>1.)n=mix(n/m,vec3(1.),.4);c=mix(c,n,sk_*keepK*(1.-bw));} // 换什么滤镜，皮肤都还是她自己的颜色
+ {vec3 ov=max(c-.78,0.);c-=ov*ov*1.5*a*(1.-bw);float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sa=(mx-mn)/max(mx,.05);c=mix(c,mix(vec3(lum(c)),c,.62),smoothstep(.4,.72,sa)*sk_*(1.-bw));} // 皮肤上的高光慢慢收住，夕阳灯光下也不会橙成一片
  vec2 v=(uv-mix(vec2(.5),ctr,.45))*vec2(1.,.9);c*=1.-vig*smoothstep(.1,.62,dot(v,v)*1.9);
- float n=h(floor(uv*S/1.7)+.5)+h(floor(uv*S/1.7)+7.7)-1.;c+=n*grain*(1.-.55*abs(2.*lum(c)-1.));o=vec4(clamp(c,0.,1.),1.);}`,
+ float n=h(floor(uv*S/1.7)+.5)+h(floor(uv*S/1.7)+7.7)-1.;c+=n*grain*(1.-.7*sk_)*(1.-.55*abs(2.*lum(c)-1.));o=vec4(clamp(c,0.,1.),1.);}`,
   cut: `uniform sampler2D s,al;void main(){o=vec4(texture(s,uv).rgb,smoothstep(.04,.96,texture(al,uv).r));}`
 });
 
-const Z = [0, 0, 0], base = { bgDark: 0, bgSat: 1, bgFill: 0, tint: [1, 1, 1], tintK: 0, lift: 0, key: .1, rim: .05, rimC: [1, .96, .9], sun: 0, sunR: .6, sunC: [1, .72, .42], haze: 0, hazeC: [1, .7, .45], wrap: .1, blur: .42, con: .07, sat: 1, sh: Z, hi: Z, fade: 0, bloom: .08, hal: 0, grain: .004, vig: .07, bw: 0, teal: 0, gam: 1, clar: .12, hdr: .18 };
+const Z = [0, 0, 0], base = { bgDark: 0, bgSat: 1, bgFill: 0, tint: [1, 1, 1], tintK: 0, lift: 0, key: .1, rim: .05, rimC: [1, .96, .9], sun: 0, sunR: .6, sunC: [1, .72, .42], haze: 0, hazeC: [1, .7, .45], wrap: .1, blur: .42, con: .07, sat: 1, sh: Z, hi: Z, fade: 0, bloom: .05, hal: 0, grain: 0, vig: .05, bw: 0, teal: 0, gam: 1, clar: .1, hdr: .12 };
 // 每一种都是一套完整的布光 + 虚化 + 调色，都是真实照片，不换背景、不加字
 export const LOOKS = {
-pro: { name: '专业大片', bgDark: .1, bgSat: 1.05, tint: [.95, .99, 1.05], tintK: .1, lift: 0, key: .2, rim: .12, rimC: [1, .93, .84], blur: .6, con: .12, clar: .22, hdr: .34, sat: 1.07, sh: [.001, .005, .016], hi: [.02, .008, -.014], fade: .013, bloom: .1, hal: .03, grain: .004, vig: .13, teal: .2 },
-  clean: { name: '自然专业', bgDark: 0, lift: .03, key: .05, rim: 0, blur: .42, con: .05, clar: .13, hdr: .16, sat: 1.04, sh: [.006, .006, .009], hi: [.006, .003, -.004], fade: .01, bloom: .05, vig: .05, teal: .05, grain: .002 },
+pro: { name: '专业大片', bgDark: .06, sep: 1, bgSat: 1, tint: [.97, 1, 1.03], tintK: .06, lift: 0, key: .2, rim: .04, rimC: [1, .95, .9], blur: .5, con: .085, clar: .12, hdr: .1, sat: 1.02, sh: [-.002, .001, .008], hi: [.005, .003, -.003], fade: .006, bloom: .04, hal: 0, grain: 0, vig: .12, teal: .1 },
+  clean: { name: '自然专业', bgDark: 0, lift: .01, key: .03, rim: 0, blur: .36, con: .035, clar: .08, hdr: .1, sat: 1.01, sh: [.002, .002, .003], hi: [.002, .001, -.001], fade: .003, bloom: .02, vig: .03, teal: 0, grain: 0 },
   golden: { name: '暖阳逆光', sun: .55, sunR: .8, haze: .2, bgDark: .06, tint: [1.1, .92, .7], tintK: .4, key: .34, rim: .95, rimC: [1, .8, .5], wrap: .2, blur: .9, con: .08, clar: .22, hdr: .4, sat: 1.02, sh: [.01, -.002, .01], hi: [.036, .014, -.034], fade: .012, bloom: .28, vig: .1 },
   cinema: { name: '电影感', bgDark: .34, tint: [.66, .93, 1.02], tintK: .42, bgSat: .85, key: .5, rim: .55, rimC: [1, .82, .62], sun: .1, blur: .9, con: .16, clar: .34, hdr: .35, sat: .94, sh: [-.018, .006, .026], hi: [.04, .014, -.032], fade: .016, bloom: .24, hal: .1, grain: .012, vig: .2, teal: .55 },
   airy: { name: '清透日系', bgDark: -.08, lift: .5, key: .2, rim: .2, blur: .8, con: .02, clar: .16, hdr: .6, sat: .93, tint: [.95, 1, 1.05], tintK: .16, sh: [.004, .012, .022], hi: [.006, .008, .006], fade: .03, bloom: .26, haze: .1, hazeC: [.94, .97, 1], vig: 0, gam: .92 },
@@ -118,6 +122,7 @@ pro: { name: '专业大片', bgDark: .1, bgSat: 1.05, tint: [.95, .99, 1.05], ti
 };
 // 所有风格统一收着用：一眼看上去是好照片，不是滤镜
 const CALM = { bgDark: .45, tintK: .7, lift: .55, key: .28, rim: .28, blur: .52, con: .6, clar: .5, hdr: .45, sun: .55, haze: .55, bloom: .65, vig: .55, grain: .65, hal: .7, teal: .7 };
+const SOFT = { clar: .7, hdr: .6, lift: .7, grain: .5, con: .9, tintK: .9, key: .6, rim: .6, bloom: .8 }; for (const [k, L] of Object.entries(LOOKS)) if (k !== 'pro' && k !== 'clean') for (const q in SOFT) if (q in L && !(L.bw && (q === 'con' || q === 'key'))) L[q] *= SOFT[q]; for (const k of ['peach', 'cream', 'rose', 'glow', 'grey', 'airy', 'milk', 'pink', 'soda', 'snow', 'matcha', 'slide', 'ocean', 'city', 'golden', 'sea', 'vivid']) LOOKS[k].grain = 0;
 const OLD = ['golden', 'cinema', 'airy', 'film', 'milk', 'skin', 'green', 'vivid', 'sea', 'pink', 'coffee', 'neon', 'faded', 'instant', 'noir', 'soft', 'mono'];
 for (const [k, L] of Object.entries(LOOKS)) if (OLD.includes(k)) for (const q in CALM) if (q in L && !(L.bw && q === 'con')) L[q] *= CALM[q];
 
@@ -133,14 +138,17 @@ export const CATS = [['人像', ['pro', 'clean', 'milk', 'skin', 'peach', 'cream
 export const FAV = { auto: ['自动', []], natural: ['自然', ['pro', 'clean', 'nega']], film: ['胶片', ['portra', 'sun200', 'film']], ccd: ['CCD', ['ccd', 'ccdc', 'ccdw']], japan: ['日系', ['airy', 'soda', 'milk']], movie: ['电影', ['blockb', 'dusk', 'golden']], bw: ['黑白', ['mono', 'soft', 'noir']] };
 export const autoLook = p => rankLooks(p)[0];
 
+// 脸有多亮：取偏亮的那部分，墨镜、口罩、刘海不算
+const pct = d => { const v = []; for (let k = 0; k < d.length; k += 4) v.push((d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255); v.sort((a, b) => a - b); return v[v.length * .7 | 0]; };
 /** 准备一次，就能快速出所有风格。H 是工作高度：缩略图用小的，成片用大的 */
 export function stage(lab, p, set, H) {
   const full = lab.render(p, { style: 'none', amt: 0, blur: 0, beauty: set.beauty, shine: set.shine || 0, bag: set.bag || 0, lip: set.lip || 0 }), k = Math.min(1, H / full.height), w = Math.round(full.width * k), h = Math.round(full.height * k);
   const b0 = k < 1 ? mk(w, h) : full; if (k < 1) { const x = ctx2(b0); x.imageSmoothingQuality = 'high'; x.drawImage(full, 0, 0, w, h); full.width = 0; }
   const tmp = [], T = (a, b) => { const t = GL.target(a, b); tmp.push(t); return t; }, X = (c, m) => { const t = GL.tex(c, m); tmp.push(t); return t; };
   const blank = mk(2, 2); ctx2(blank).fillRect(0, 0, 2, 2);
-  const s = X(b0), al = X(p.alpha || blank), g = X(p.guard || blank), dep = X(p.D), sk = X(p.A);
+  const s = X(b0), al = X(p.alpha || blank), g = X(p.guard || blank), dep = X(p.D), sk0 = X(p.A);
   const gs = (src, a, b, r) => { const x = T(a, b), y = T(a, b); GL.draw('blur', { s: src, d: [r / w, 0] }, x); GL.draw('blur', { s: x.t, d: [0, r / h] }, y); return y; };
+  const fhh = p.f ? p.f.fh / p.t0.height * h : h * .1, sk1 = gs(sk0, w / 4, h / 4, fhh * .1), sk = gs(sk1.t, w / 4, h / 4, fhh * .1).t; // 皮肤范围的边要很软，不然会看到一圈脸的轮廓
   const pre = T(w / 4, h / 4); GL.draw('bgpre', { s, g }, pre);
   const p1 = gs(pre.t, w / 4, h / 4, h * .03), p2 = gs(p1.t, w / 8, h / 8, h * .1), p2b = gs(p2.t, w / 8, h / 8, h * .1), p3 = gs(p2b.t, w / 16, h / 16, h * .3), p3b = gs(p3.t, w / 16, h / 16, h * .4);
   const fi = T(w / 4, h / 4); GL.draw('fill', { p1: p1.t, p2: p2b.t, p3: p3b.t, avg: [.3, .27, .26] }, fi);
@@ -153,15 +161,16 @@ export function stage(lab, p, set, H) {
     const c = mk(48, 64), x = ctx2(c, 1); x.drawImage(p.alpha, 0, 0, 48, 64); const d = x.getImageData(0, 0, 48, 64).data; let l = 0, r = 0; for (let y = 0; y < 40; y++) for (let q = 0; q < 48; q++) (q < 24 ? l += d[(y * 48 + q) * 4] : r += d[(y * 48 + q) * 4]); freeL = 1 - l / (255 * 24 * 40); freeR = 1 - r / (255 * 24 * 40);
     const c2 = mk(1, 1), y2 = ctx2(c2, 1); const cy = clamp(head[1] + head[2] * 1.9, 0, .9); y2.drawImage(p.t0, W0 * clamp(head[0] - .08, 0, .8), H0 * cy, W0 * .16, H0 * .1, 0, 0, 1, 1); cloth = [...y2.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255);
   }
-  const side = freeR >= freeL ? 1 : -1, feet = p.body?.hasFeet && p.body.footY < H0 * .995 ? p.body : null;
-  let face = null; if (p.f) { const X = p.f.pt.map(t => t[0] / W0), Y = p.f.pt.map(t => t[1] / H0), x0 = Math.min(...X), y0 = Math.min(...Y), fw = Math.max(...X) - x0, fh = Math.max(...Y) - y0; face = { x: x0 + fw * .22, y: y0 + fh * .2, w: fw * .56, h: fh * .62, goal: Math.min(.635, p.skinL + .3 + .07 * clamp((p.st.bgMean - p.skinL - .1) / .3, 0, 1)) - .04 * clamp((.24 - p.st.bgMean) / .12, 0, 1) }; }
-  return { face, blown: p.st?.blown || 0, w, h, s, al, g, dep, sk, fi, f, a1, a2, half, T, gs, person, head, side, cloth, feet, W0, H0, tmp, blurs: {}, free() { GL.free(...tmp); } };
+  const real = p.side || 0, side = Math.abs(real) > .25 ? Math.sign(real) : p.st?.bright ? Math.sign(p.st.bright[0] - head[0]) || 1 : freeR >= freeL ? 1 : -1, feet = p.body?.hasFeet && p.body.footY < H0 * .995 ? p.body : null;
+  let face = null; if (p.f) { const X = p.f.pt.map(t => t[0] / W0), Y = p.f.pt.map(t => t[1] / H0), x0 = Math.min(...X), y0 = Math.min(...Y), fw = Math.max(...X) - x0, fh = Math.max(...Y) - y0; face = { x: x0 + fw * .22, y: y0 + fh * .2, w: fw * .56, h: fh * .62, goal: 0 }; const m = mk(40, 48), mx = ctx2(m, 1); mx.drawImage(p.t0, clamp(face.x, 0, .95) * W0, clamp(face.y, 0, .95) * H0, face.w * W0, face.h * H0, 0, 0, 40, 48); face.goal = faceGoal(pct(mx.getImageData(0, 0, 40, 48).data)); }
+  return { face, bgL: p.st?.bgMean ?? .4, blown: p.st?.blown || 0, w, h, s, al, g, dep, sk, fi, f, a1, a2, half, T, gs, person, head, side, cloth, feet, W0, H0, tmp, blurs: {}, free() { GL.free(...tmp); } };
 }
 
 const boke = (q, k, hasFeet) => q.blurs[k] ||= (() => { const t = q.T(q.w / 2, q.h / 2); GL.draw('bokeh', { s: q.half.t, a: q.g, dep: q.dep, px: [1 / q.w, 1 / q.h], R: q.person * q.h * .036 * k * (hasFeet ? .7 : 1) }, t); return t; })();
 
 export function paintLook(q, key, set = {}) {
-  const L = { ...base, ...LOOKS[key] }; if (!q.person && !['slide', 'ocean', 'forest', 'autumn', 'sunset', 'city'].includes(key)) Object.assign(L, { bgDark: L.bgDark * .25, tintK: L.tintK * .75, hdr: L.hdr * .5, clar: L.clar * .4, con: L.con * .45, vig: L.vig * .7, sun: L.sun * .5, haze: L.haze * .5 }); const wh = clamp((q.blown - .08) / .2, 0, 1); if (wh) { if (L.bgDark > 0) L.bgDark *= 1 - .9 * wh; L.vig *= 1 - .7 * wh; L.hdr *= 1 - .75 * wh; } // 天空已经过曝成白的：不压暗，压了只会发灰
+  const L = { ...base, ...LOOKS[key] }; if (!q.person && !['slide', 'ocean', 'forest', 'autumn', 'sunset', 'city'].includes(key)) Object.assign(L, { bgDark: L.bgDark * .25, tintK: L.tintK * .75, hdr: L.hdr * .5, clar: L.clar * .4, con: L.con * .45, vig: L.vig * .7, sun: L.sun * .5, haze: L.haze * .5 }); if (L.sep && q.person && q.face) L.bgDark += clamp((q.bgL - q.face.goal + .12) * .6, 0, .2) * L.sep; const wh = clamp((q.blown - .08) / .2, 0, 1); // 大片感：人是画面里最显眼的，背景比人暗一点、安静一点
+  if (wh) { if (L.bgDark > 0) L.bgDark *= 1 - .9 * wh; L.vig *= 1 - .7 * wh; L.hdr *= 1 - .75 * wh; } // 天空已经过曝成白的：不压暗，压了只会发灰
   const amt = clamp((set.amt ?? .8) / .8, 0, 1.25); for (const k of ['con', 'fade', 'bloom', 'grain', 'vig', 'teal', 'hal']) L[k] *= amt; for (const k of ['sh', 'hi']) L[k] = L[k].map(v => v * amt); L.sat = 1 + (L.sat - 1) * amt; L.gam = 1 + (L.gam - 1) * amt; L.bw = Math.min(1, L.bw * amt * 1.25); // 强度拉到 0 就是原来的颜色
   const { w, h, head, side } = q, sx = clamp(head[0] + side * (.2 + head[2] * .55), .04, .96), sun = [sx, 1 - clamp(head[1] - head[2] * .55, .04, .9)];
   const a = q.T(w, h), rel = (x, y) => [x, y], near = clamp((head[2] - .07) / .13, 0, 1), bk = boke(q, +(clamp(L.blur * (.35 + .65 * near) * (set.blur ?? .6) / .6, 0, 1.5)).toFixed(2), !!q.feet);
@@ -172,10 +181,10 @@ export function paintLook(q, key, set = {}) {
   }, a);
   const br = q.T(w / 8, h / 8); GL.draw('bright', { s: a.t }, br); const bl = q.gs(br.t, w / 8, h / 8, h * .03), bl2 = q.gs(bl.t, w / 8, h / 8, h * .03), out = q.T(w, h);
   const c8 = q.T(w / 8, h / 8); GL.draw('copy', { s: a.t }, c8); const cl = q.gs(c8.t, w / 8, h / 8, h * .028);
-  const fin = { s: a.t, fi: q.fi.t, cl: cl.t, clar: L.clar * amt, hdr: L.hdr * amt, bl: bl2.t, al: q.al, sk: q.sk, S: [w, h], ctr: [head[0], 1 - head[1]], person: q.person, con: L.con, sat: L.sat, fade: L.fade, bloom: L.bloom, grain: L.grain, vig: L.vig, bw: L.bw, teal: L.teal, hal: L.hal, gam: L.gam, sh: L.sh, hi: L.hi, ex: 1, wt: set.white || 0, fr: Math.max(.05, head[2] * 1.5) };
+  const fin = { s: a.t, fi: q.fi.t, cl: cl.t, clar: L.clar * amt, hdr: L.hdr * amt, bl: bl2.t, al: q.al, sk: q.sk, S: [w, h], ctr: [head[0], 1 - head[1]], person: q.person, con: L.con, sat: L.sat, fade: L.fade, bloom: L.bloom, grain: L.grain, vig: L.vig, bw: L.bw, teal: L.teal, hal: L.hal, gam: L.gam, sh: L.sh, hi: L.hi, ex: 1, wt: set.white || 0, keepK: L.keep ?? .55, fr: Math.max(.05, head[2] * 1.5) };
   // 修完量一下脸，不够亮就补，再量，直到够亮
-  if (q.face && q.person) { const F = q.face, goal = clamp(F.goal + (L.face || 0) * amt + (set.white || 0) * .05 + ((set.face ?? .5) - .5) * .28, .2, .8), sw = Math.round(w / 4), sh2 = Math.round(h / 4), t = q.T(sw, sh2), bw = Math.max(4, Math.min(40, F.w * sw | 0)), bh = Math.max(4, Math.min(48, F.h * sh2 | 0)), m = mk(bw, bh), mx = ctx2(m, 1); let e = 1, prev = null;
-    for (let i = 0; i < 4; i++) { GL.draw('finish', { ...fin, grain: 0, ex: e }, t); GL.draw('copy', { s: t.t }, { w: sw, h: sh2 }); mx.drawImage(GL.canvas, clamp(F.x, 0, .95) * sw, clamp(F.y, 0, .95) * sh2, F.w * sw, F.h * sh2, 0, 0, bw, bh); const d = mx.getImageData(0, 0, bw, bh).data, v = []; for (let k = 0; k < d.length; k += 4) v.push((d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255); v.sort((a, b) => a - b); const now = clamp(v[v.length >> 1], .03, .97); if (Math.abs(now - goal) < .012 || (i === 0 && now > goal)) break; e = clamp(e * Math.pow(Math.log(goal) / Math.log(now), .9), .42, 1); }
+  if (q.face && q.person) { const F = q.face, goal = clamp(F.goal + (L.face || 0) * amt + (set.white || 0) * .05 + ((set.face ?? .5) - .5) * .3, .16, .8), sw = Math.round(w / 4), sh2 = Math.round(h / 4), t = q.T(sw, sh2), bw = Math.max(4, Math.min(40, F.w * sw | 0)), bh = Math.max(4, Math.min(48, F.h * sh2 | 0)), m = mk(bw, bh), mx = ctx2(m, 1); let e = 1, prev = null;
+    for (let i = 0; i < 4; i++) { GL.draw('finish', { ...fin, grain: 0, ex: e }, t); GL.draw('copy', { s: t.t }, { w: sw, h: sh2 }); mx.drawImage(GL.canvas, clamp(F.x, 0, .95) * sw, clamp(F.y, 0, .95) * sh2, F.w * sw, F.h * sh2, 0, 0, bw, bh); const now = clamp(pct(mx.getImageData(0, 0, bw, bh).data), .03, .97); if (Math.abs(now - goal) < .01) break; e = clamp(e * Math.pow(Math.log(goal) / Math.log(now), .9), .55, 1.3); }
     fin.ex = e; }
   GL.draw('finish', fin, out); GL.draw('copy', { s: out.t }, { w, h }); const c = mk(w, h); ctx2(c).drawImage(GL.canvas, 0, 0);
   return c;
