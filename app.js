@@ -9,7 +9,7 @@ import { findSpot } from './spot.js';
 import { Preview } from './live.js';
 import { stage, paintLook, rankLooks, LOOKS, FAV, CATS } from './looks.js';
 import { cfg, saveCfg, RATIO, sheet, tilt, startTilt, Clip, turned, cropper, maker } from './tools.js';
-import { ios, screen, open as openIOS, photo as shotIOS, movie, save as saveIOS, setLive, focus, buzz, expose } from './ios.js';
+import { ios, screen, open as openIOS, photo as shotIOS, play, save as saveIOS, setLive, focus, buzz, expose } from './ios.js';
 import { readBody, pickShot, judge, relax, cutSide, styleOf, settle, STYLE, SHOTS } from './coach.js';
 const ADVICE = { fwd: '往前走两步，让她在画面里更大', back: '往后退两步，别切到头、手和脚', left: '镜头往左一点，把她放进来', right: '镜头往右一点，把她放进来', up: '镜头抬高一点，头顶多留些空', down: '镜头压低一点，把脚拍全', low: '你蹲低一点，手机放到她腰的高度，腿会更长', dark: '她脸有点暗，让她转向亮的一边', bright: '光太硬，换到阴凉的地方' };
 
@@ -340,7 +340,7 @@ async function develop(src, extra = {}) {
   mark(1); const set = prefs(), p = await lab.prepare(src, { max: OUT(), lim: SRC(), shot: extra.shot || 'auto', slim: set.slim, eye: set.eye, nose: set.nose, chin: set.chin, aspect: extra.aspect || 3 / 4, legs: set.legs, crop: extra.crop !== false, keep: extra.keep || 0, rect: extra.rect, style: extra.style || 'auto' });
   if (LOOKS[extra.look]) set.look = extra.look; const c = paint1(p, set, lookOf(set, p), OUT()), it = { id: Date.now() + Math.random(), src: await toBlob(src, .94), out: await toBlob(c, .95), set, shot: extra.shot || 'auto', keep: extra.keep || 0, rect: extra.rect || null, style: extra.style || null, px: extra.px || src.width * src.height, autoKey: rankOf(p)[0], rank: rankOf(p) };
   it.url = URL.createObjectURL(it.out); it.op = c.width * c.height; c.width = 0; items.push(it); if (items.length > 60) { const o = items.shift(); URL.revokeObjectURL(o.url); dbDo('readwrite', s => s.delete(o.id)); }
-  it.aspect = extra.aspect || 0; if (src.nid) { it.nid = src.nid; it.live = !!src.live; it.flip = it.movFlip = !!extra.flip; it.part = p.part; if (it.live) extra.mov = movie(it.nid); } mark(0); keep(it); cache = { it, p }; badge(); if (ios && extra.cam && cfg.auto) autoSave(it); extra.mov?.then(m => { if (m && items.includes(it)) { it.mov = m; keep(it); if (cur === it && !$('view').hidden) viewUI(); } }); return it;
+  it.aspect = extra.aspect || 0; if (src.nid) { it.nid = src.nid; it.live = !!src.live; it.flip = it.movFlip = !!extra.flip; it.part = p.part; } mark(0); keep(it); cache = { it, p }; badge(); if (ios && extra.cam && cfg.auto) autoSave(it); extra.mov?.then(m => { if (m && items.includes(it)) { it.mov = m; keep(it); if (cur === it && !$('view').hidden) viewUI(); } }); return it;
 }
 // 六种成片的小样，点哪张就换成哪张
 let wantSmall = 0;
@@ -363,7 +363,7 @@ let tab = 'pro', part = 'face', cat = '推荐', from = 'home';
 const pxNote = it => it?.px ? it.op ? `（拍到 ${Math.round(it.px / 1e4)} 万，成片 ${Math.round(it.op / 1e4)} 万像素）` : `（${Math.round(it.px / 1e4)} 万像素）` : '';
 function openView(it) { $('tip').textContent = ''; from = plan && S?.spec ? 'plan' : $('cam').hidden ? from : 'cam'; show('view'); cur = it; $('tip').textContent = LONG() + pxNote(it); viewUI(); $('strip').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center' }); }
 function viewUI() {
-  if (!cur) return; $('movB').hidden = !cur.mov; movOff(); $('colB').hidden = items.length < 2; $('img').src = cur.url; $('cnt').textContent = `${items.indexOf(cur) + 1} / ${items.length}`; const pl = from === 'plan' && plan; $('more').textContent = pl ? '再拍一次' : from === 'cam' || from === 'vid' || stream ? '继续拍' : easy ? '选地点拍' : '打开相机'; $('save').textContent = pl ? '下一个镜头' : inClaude && !saver ? '长按照片保存' : '保存照片';
+  if (!cur) return; $('movB').hidden = !cur.mov && !(ios && cur.live); movOff(); $('colB').hidden = items.length < 2; $('img').src = cur.url; $('cnt').textContent = `${items.indexOf(cur) + 1} / ${items.length}`; const pl = from === 'plan' && plan; $('more').textContent = pl ? '再拍一次' : from === 'cam' || from === 'vid' || stream ? '继续拍' : easy ? '选地点拍' : '打开相机'; $('save').textContent = pl ? '下一个镜头' : inClaude && !saver ? '长按照片保存' : '保存照片';
   const at = $('styles').scrollLeft, on = LOOKS[cur.set.look] ? cur.set.look : cur.autoKey, pill = (k, name, url, press, act) => { const b = document.createElement('button'), i = document.createElement('i'), t = document.createElement('span'); if (url) i.style.backgroundImage = `url(${url})`; t.textContent = name; b.append(i, t); b.dataset.k = k; b.setAttribute('aria-pressed', press); b.onclick = act; $('styles').append(b); return i; }; $('styles').innerHTML = '';
   $('sl').hidden = tab === 'cut' || tab === 'pro' || cur.set.cut === 'raw'; $('cats').hidden = tab !== 'look'; $('styles').classList.toggle('txt', tab === 'beauty'); $('four').hidden = tab !== 'pro' || !cur.pros?.length; const rec = cur.rank || [];
   if (tab === 'pro') prosUI();
@@ -411,7 +411,7 @@ function edit(d, once) { const it = cur; if (!it) return; if ('cut' in d && d.cu
 let orig; const cmpOn = async e => { e.preventDefault(); if (!cur) return; orig = URL.createObjectURL(cur.src); $('img').src = orig; }, cmpOff = () => { if (orig && cur) { $('img').src = cur.url; URL.revokeObjectURL(orig); orig = null; } };
 $('cmp').addEventListener('pointerdown', cmpOn); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('cmp').addEventListener(e, cmpOff); $('cmp').oncontextmenu = e => e.preventDefault();
 let movU = null; function movOff() { if (movU) { $('mov').pause(); $('mov').removeAttribute('src'); URL.revokeObjectURL(movU); movU = null; } $('mov').hidden = true; $('movB').textContent = ios ? '实况' : '动态'; }
-$('movB').onclick = () => { if (movU) return movOff(); if (!cur?.mov) return; movU = URL.createObjectURL(cur.mov); const v = $('mov'); v.style.transform = cur.movFlip ? 'scaleX(-1)' : ''; v.src = movU; const on = () => { if (movU) v.hidden = false; }; v.onplaying = on; setTimeout(on, 4000); v.play().catch(() => { }); $('movB').textContent = '看照片'; };
+$('movB').onclick = () => { if (ios && cur?.live) return play(cur.nid); if (movU) return movOff(); if (!cur?.mov) return; movU = URL.createObjectURL(cur.mov); const v = $('mov'); v.style.transform = cur.movFlip ? 'scaleX(-1)' : ''; v.src = movU; const on = () => { if (movU) v.hidden = false; }; v.onplaying = on; setTimeout(on, 4000); v.play().catch(() => { }); $('movB').textContent = '看照片'; };
 $('colB').onclick = () => maker(items, load, async c => { const b = await toBlob(c, .94), it = { id: Date.now() + Math.random(), src: b, out: b, set: { ...prefs(), cut: 'raw' }, shot: 'auto', keep: 0, rect: null, style: null, px: c.width * c.height, autoKey: 'pro', rank: [] }; it.url = URL.createObjectURL(b); c.width = 0; items.push(it); keep(it); badge(); cur = it; viewUI(); tip('拼好了，点“保存照片”存到手机'); });
 const tip = t => { $('tip').textContent = t; };
 let saver; if (inClaude) window.claude.use('downloads').catch(() => null).then(d => { saver = d; });

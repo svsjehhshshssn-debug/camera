@@ -35,7 +35,7 @@ export async function photo(o) {
   const r = await fetch(`/__cam/photo?max=${o.max}&live=${+!!o.live}&quick=${+!!o.quick}&t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error('photo ' + r.status);
   return { blob: await r.blob(), id: r.headers.get('X-Id') || '', w: +r.headers.get('X-W'), h: +r.headers.get('X-H'), live: r.headers.get('X-Live') === '1' };
 }
-export const movie = async id => { try { const r = await fetch(`/__cam/mov?id=${encodeURIComponent(id)}`, { cache: 'no-store' }); return r.ok ? await r.blob() : null; } catch { return null; } };
+export const play = id => call('play', { id });
 export const save = d => call('save', d);
 export const setLive = v => call('live', { v });
 export const focus = (x, y) => call('focus', { x, y });

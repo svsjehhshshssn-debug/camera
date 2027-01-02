@@ -90,7 +90,7 @@ function draw(name, uni, out) { // out: target 或 {w,h} 画到画布
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 export const GL = { init: initGL, tex, target, draw, free: (...a) => freeT(...a), get canvas() { return glc; }, add: o => Object.assign(FS, o), mk, ctx2 };
-const freeT = (...a) => a.forEach(x => { if (!x) return; if (x.f) gl.deleteFramebuffer(x.f); gl.deleteTexture(x.t || x); });
+const freeT = (...a) => a.forEach(x => { if (!x) return; try { if (x.f) gl.deleteFramebuffer(x.f); gl.deleteTexture('t' in x ? x.t : x); } catch { } }); // 显卡刚被系统收走时会报错，不用管
 
 const FS = {
   // 取景 + 瘦脸大眼 + 长腿。坐标以左上角为原点、单位为源图像素
